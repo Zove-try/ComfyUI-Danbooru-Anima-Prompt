@@ -899,6 +899,7 @@ app.registerExtension({
                 this.title = (typeof animaTxt === "function") ? animaTxt("D站浏览器 (Danbooru Browser)") : "D站浏览器 (Danbooru Browser)";
             } catch {}
             let currentPage = 1;
+            let _dumpLeft = null;
             let _totalPages = 0;
             let _onTail = false;
             let _lastBeforeId = null;   // 时间排序：Danbooru 游标 page=b<id>
@@ -1681,19 +1682,20 @@ dialog.onmouseup = () => {
                     if (!root || !_favFacetCache || !_favFacetCache.data) return;
                     const panel = root.querySelector('.db-fav-filter-panel');
                     if (!panel) return;
-                    const loading = panel.querySelector('.db-fav-filter-loading');
+                    const host = panel.querySelector('.db-fav-filter-body') || panel;
+                    const loading = host.querySelector('.db-fav-filter-loading');
                     if (loading) loading.remove();
                     const facets = _favFacetCache.data;
                     const artBtn = panel.querySelector('.db-fav-filter-show-artist');
                     if (artBtn && !(facets.artist && facets.artist.length)) artBtn.remove();
-                    panel.querySelectorAll('.db-fav-filter-sec').forEach(function(el) { el.remove(); });
-                    const empty = panel.querySelector('.db-fav-filter-empty');
+                    host.querySelectorAll('.db-fav-filter-sec').forEach(function(el) { el.remove(); });
+                    const empty = host.querySelector('.db-fav-filter-empty');
                     if (empty) empty.remove();
                     const html = _favChipRowHtml('series', '系列', facets.series)
                         + _favChipRowHtml('character', _favCharacterTitle(), _favCharacterFacets(facets))
                         + _favChipRowHtml('artist', '画师', facets.artist);
-                    if (html) panel.insertAdjacentHTML('beforeend', html);
-                    else panel.insertAdjacentHTML('beforeend', '<div class="db-fav-filter-empty" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">暂无系列/角色数据。请到设置里一键为旧收藏补全标签。</div>');
+                    if (html) host.insertAdjacentHTML('beforeend', html);
+                    else host.insertAdjacentHTML('beforeend', '<div class="db-fav-filter-empty" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">暂无系列/角色数据。请到设置里一键为旧收藏补全标签。</div>');
                 }
                 function _favItemMatch(item, filter) {
                     if (!filter || !item) return true;
@@ -1714,12 +1716,14 @@ dialog.onmouseup = () => {
                     html += '<div style="display:flex;flex-direction:column;gap:6px;">';
                     html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">';
                     html += '<input class="db-fav-filter-q-series" value="' + _favEsc(_favFilterQSeries) + '" placeholder="搜系列…" style="flex:1;min-width:140px;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
+                    html += '<button type="button" class="db-fav-filter-toggle" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + animaTxt('收起') + '</button>';
                     if (_favFilter) html += '<button type="button" class="db-fav-filter-clear" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">清除筛选</button>';
                     if (!_favShowArtist && (!cached || (cached.artist && cached.artist.length))) html += '<button type="button" class="db-fav-filter-show-artist" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">显示画师</button>';
                     html += '</div>';
                     html += '<input class="db-fav-filter-q-char" value="' + _favEsc(_favFilterQChar) + '" placeholder="搜角色…" style="width:100%;box-sizing:border-box;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
                     html += '<div style="font-size:11px;color:var(--anima-mute-dim);">' + animaTxt('右键角色或系列可设备注') + '</div>';
                     html += '</div>';
+                    html += '<div class="db-fav-filter-body" style="max-height:148px;overflow:auto;margin-top:6px;">';
                     if (cached) {
                         const facets = cached;
                         const ser = facets.series, cha = facets.character, art = facets.artist;
@@ -1730,7 +1734,7 @@ dialog.onmouseup = () => {
                     } else {
                         html += '<div class="db-fav-filter-loading" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">加载筛选…</div>';
                     }
-                    html += '</div>';
+                    html += '</div></div>';
                     return html;
                 }
                 function _favFillFilterPanel(root) {
@@ -1741,14 +1745,14 @@ dialog.onmouseup = () => {
                 function _favToggleFilterPanel(root, fallbackRender) {
                     _favFilterOpen = !_favFilterOpen;
                     const btn = root && root.querySelector('.db-fav-filter-toggle');
-                    if (btn) btn.textContent = animaTxt("筛选 ") + (_favFilterOpen ? '▴' : '▾');
+                    if (btn) btn.textContent = _favFilterOpen ? animaTxt('收起') : animaTxt('筛选 ▾');
                     const existing = root && root.querySelector('.db-fav-filter-panel');
                     if (!_favFilterOpen) {
                         if (existing) existing.remove();
                         return;
                     }
                     if (existing) return;
-                    const bar = root && root.querySelector('.db-mode-bar');
+                    const bar = root && (root.querySelector('.db-fav-head') || root.querySelector('.db-mode-bar'));
                     if (!bar || !_favPanelItems || !_favPanelKeys) {
                         if (typeof fallbackRender === 'function') fallbackRender();
                         return;
@@ -2120,7 +2124,7 @@ dialog.onmouseup = () => {
                         let html = '<div class="db-fav-head" style="position:sticky;top:0;z-index:40;isolation:isolate;background:linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%);margin-bottom:10px;">'
                             + '<div class="db-mode-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 8px;border-bottom:1px solid var(--anima-line);">'
                             + '<span style="color:#f87171;font-size:13px;font-weight:bold;">☑ 多选</span>'
-                            + '<button type="button" class="db-fav-filter-toggle" style="flex-shrink:0;position:relative;z-index:2;padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">筛选 ' + (_favFilterOpen ? '▴' : '▾') + '</button>'
+                            + '<button type="button" class="db-fav-filter-toggle" style="flex-shrink:0;position:relative;z-index:2;padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (_favFilterOpen ? animaTxt('收起') : animaTxt('筛选 ▾')) + '</button>'
                             + '<button class="db-img-sel-all" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (_favFilter ? '全选筛选' : '全选') + '</button>'
                             + '<button class="db-img-sel-none" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">取消</button>'
                             + '<select class="db-fav-sort" style="padding:3px 6px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-soft);font-size:11px;cursor:pointer;margin-left:4px;">'
@@ -2134,9 +2138,8 @@ dialog.onmouseup = () => {
                         html += '<button class="db-img-move-folder" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:13px;font-weight:bold;">📂 移动</button>';
                         html += '<span class="db-tool-item" style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--anima-ink-soft);">📂<input class="db-side-zoom" type="range" min="0.5" max="2" step="0.1" value="' + _favSideZoom + '" style="width:50px;cursor:pointer;"></span>';
                         html += '<span class="db-tool-item" style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--anima-ink-soft);">🖼<input id="db-zoom-slider" type="range" min="0.5" max="2" step="0.1" value="' + _favZoom + '" style="width:50px;cursor:pointer;"></span>';
-                        html += '</div>';
+                        html += '</div></div>';
                         html += _favFilterPanelHtml(items, sortedKeys);
-                        html += '</div>';
                         const viewKeys = _favFilter ? sortedKeys.filter(function(k) { return _favItemMatch(items[k], _favFilter); }) : sortedKeys;
                         _favViewKeys = viewKeys;
                         let totalPages = 1;
@@ -2642,7 +2645,11 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                         // 只渲染网格供浏览，不自动选中
                         if (selWidget) selWidget.value = "{}";
                         node.isChanged = true;
-                        if (postList.length) renderGrid(postList);
+                        if (postList.length) {
+                            _dumpLeft = postList.slice();
+                            const _firstDump = _dumpLeft.splice(0, 40);
+                            renderGrid(_firstDump);
+                        }
                         _multiSelections.clear();
                         _selectedImgs.clear();
                         return;
@@ -3602,17 +3609,21 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 } catch(e) {}
             };
             const _loadMore = () => {
-                if (isLoading || _endReached) return;
+                if (isLoading) return;
                 const _total = gridContainer.querySelectorAll(".db-img-card").length;
                 if (_total === 0) return;
                 const _sh = gridContainer.scrollHeight || 1;
                 const _ratio = Math.min(1, (gridContainer.scrollTop + gridContainer.clientHeight) / _sh);
                 const _viewed = Math.floor(_total * _ratio);
                 const _ahead = _total - _viewed;
-                if (_ahead < _DB_BUFFER) {
-                    isLoading = true;
-                    doSearch(currentPage + 1, null, true);
+                if (_ahead >= _DB_BUFFER) return;
+                if (_dumpLeft) {
+                    if (_dumpLeft.length) renderGrid(_dumpLeft.splice(0, 40), true);
+                    return;
                 }
+                if (_endReached) return;
+                isLoading = true;
+                doSearch(currentPage + 1, null, true);
             };
             gridContainer.addEventListener("scroll", () => {
                 try { _loadMore(); } catch(e) {}
@@ -3962,7 +3973,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 if (!append) { doSearch._scoreRetry = 0; doSearch._scoreRetrying = false; }
                 isLoading = true;
                 if (_multiEnabled) clearMultiSel();
-                if (!append) { _lastBeforeId = null; _lastBeforeScore = null; _seenIds = new Set(); _onTail = !!tail; }
+                if (!append) { _dumpLeft = null; _lastBeforeId = null; _lastBeforeScore = null; _seenIds = new Set(); _onTail = !!tail; }
                 if (forceTags !== null) _currentForceTags = forceTags;
                 else if (!page || page === 1) {
                     if (!_hotActive) _currentForceTags = null;  // 非热门模式才清空

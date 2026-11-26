@@ -41,7 +41,7 @@ const NB_CHAR_FIELDS = [
 
 const NB_GENERAL_FIELDS = [
     ["count",       "计数",     "1girl, 2girls, solo..."],
-    ["artists",     "画师",     "artist:name，逗号分隔"],
+    ["artists",     "画师",     "画师名，逗号分隔"],
     ["style",       "风格",     "anime style"],
     ["background",  "背景类型", "white_background, cityscape..."],
     ["perspective", "视角",     "from_above, close-up..."],
@@ -1004,9 +1004,205 @@ const NB_DEFAULT_ASSIGN = {
                 }
                 return _btn;
             }
+            var _nbArtList = [];
+            var _nbArtWeights = {};
+            var _nbArtMeta = {};
+            var _nbArtInp = null;
+            var _nbArtStrip = null;
+            function _nbArtKey(slug) {
+                var tag = "@" + String(slug || "").replace(/^@+/, "");
+                if (window.animaArtistKey) return window.animaArtistKey(tag);
+                return String(slug || "").replace(/^@+/, "").replace(/\s+/g, "_").toLowerCase();
+            }
+            function _nbArtParts(raw) {
+                var parsed = window.animaParseWeightTag ? window.animaParseWeightTag(raw) : { tag: String(raw || "").trim(), weight: 1 };
+                var body = String(parsed.tag || "").trim().replace(/^@+/, "");
+                if (/^artist:/i.test(body)) body = body.slice(7).trim();
+                body = body.replace(/\\\(/g, "(").replace(/\\\)/g, ")");
+                body = body.replace(/\s+/g, "_").replace(/^_+|_+$/g, "");
+                return { slug: body, weight: parsed.weight };
+            }
+            function _nbArtEscape(slug) {
+                return String(slug || "").replace(/\\([()])/g, "$1").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+            }
+            function _nbArtToken(slug, weight) {
+                if (!slug) return "";
+                var base = _nbArtEscape(slug);
+                var on = window.animaHasWeight ? window.animaHasWeight(weight) : (weight && Math.abs(Number(weight) - 1) > 0.01);
+                if (!on) return base;
+                return "(" + base + ":" + Number(weight).toFixed(1) + ")";
+            }
+            function _nbArtOut() {
+                return _nbArtList.map(function (slug) { return _nbArtToken(slug, _nbArtWeights[_nbArtKey(slug)]); }).filter(Boolean).join(", ");
+            }
+            function _nbArtItem(slug) {
+                var k = _nbArtKey(slug);
+                var meta = _nbArtMeta[k] || {};
+                var fav = (window.__animaArtistFav && window.__animaArtistFav[k]) || {};
+                return { tag: "@" + slug, thumb: meta.thumb || fav.thumb || "", cn: meta.cn || fav.cn || "", source: meta.source || fav.source || "danbooru" };
+            }
+            function _nbRenderArtists() {
+                if (!_nbArtStrip) return;
+                try { if (window.animaKillChipFlyouts) window.animaKillChipFlyouts(); } catch (eFly) {}
+                _nbArtStrip.innerHTML = "";
+                var add = document.createElement("button");
+                add.type = "button";
+                add.className = "apick-add";
+                add.title = animaTxt("添加画师");
+                add.setAttribute("aria-label", animaTxt("添加画师"));
+                add.textContent = "+";
+                add.addEventListener("click", function () {
+                    if (!window.animaOpenArtistAdd) return;
+                    window.animaOpenArtistAdd({
+                        selected: function () { return _nbArtList.map(function (slug) { return "@" + slug; }); },
+                        onAdd: function (item) { _nbAddArtistItem(item); },
+                        onAddMany: function (items) { (items || []).forEach(_nbAddArtistItem); }
+                    });
+                });
+                _nbArtStrip.appendChild(add);
+                _nbArtList.forEach(function (slug) {
+                    var k = _nbArtKey(slug);
+                    var w = _nbArtWeights[k];
+                    var weighted = window.animaHasWeight ? window.animaHasWeight(w) : (w && Math.abs(w - 1) > 0.01);
+                    var chip = document.createElement("div");
+                    chip.className = "apick-chip";
+                    chip.dataset.tag = slug;
+                    chip.title = animaTxt("拖动可调整顺序");
+                    var face = window.animaArtistMakeFace ? window.animaArtistMakeFace(_nbArtItem(slug), { noSiteMenu: true }) : document.createElement("div");
+                    if (!face.className) face.className = "apick-face";
+                    if (window.animaArtistMakeX) face.appendChild(window.animaArtistMakeX(animaTxt("移出"), function () { _nbDropArtist(slug); }));
+                    var name = document.createElement("div");
+                    name.className = "apick-name";
+                    var shown = window.animaArtistShowName ? window.animaArtistShowName("@" + slug) : String(slug).replace(/_/g, " ");
+                    name.textContent = shown + (weighted ? (" " + Number(w).toFixed(1)) : "");
+                    chip.appendChild(face);
+                    chip.appendChild(name);
+                    if (window.animaBindChipFlyout) {
+                        window.animaBindChipFlyout(chip, {
+                            hover: false,
+                            rightClick: true,
+                            ignore: ".apick-x",
+                            getWeight: function () { return (_nbArtWeights[k] != null && isFinite(_nbArtWeights[k])) ? _nbArtWeights[k] : 1; },
+                            setWeight: function (nw) {
+                                nw = window.animaClampWeight ? window.animaClampWeight(nw) : nw;
+                                if (nw == null || !isFinite(nw) || Math.abs(nw - 1) < 0.01) delete _nbArtWeights[k];
+                                else _nbArtWeights[k] = nw;
+                                var now = _nbArtWeights[k];
+                                var on = window.animaHasWeight ? window.animaHasWeight(now) : (now && Math.abs(now - 1) > 0.01);
+                                name.textContent = shown + (on ? (" " + Number(now).toFixed(1)) : "");
+                                var out = _nbArtOut();
+                                if (_nbArtInp) _nbArtInp.value = out;
+                                setW("nb_artists", out);
+                                refreshPreview();
+                            }
+                        });
+                    }
+                    _nbArtStrip.appendChild(chip);
+                });
+                _nbBindArtistSort();
+            }
+            function _nbBindArtistSort(tries) {
+                if (!_nbArtStrip) return;
+                if (!window.Sortable) {
+                    if ((tries || 0) < 20) setTimeout(function () { _nbBindArtistSort((tries || 0) + 1); }, 200);
+                    return;
+                }
+                if (_nbArtStrip._apSort) { try { _nbArtStrip._apSort.destroy(); } catch (eSort) {} _nbArtStrip._apSort = null; }
+                _nbArtStrip._apSort = window.Sortable.create(_nbArtStrip, {
+                    animation: 140,
+                    draggable: ".apick-chip",
+                    filter: ".apick-x, .apick-add",
+                    preventOnFilter: true,
+                    forceFallback: true,
+                    fallbackOnBody: true,
+                    fallbackTolerance: 5,
+                    ghostClass: "apick-ghost",
+                    chosenClass: "apick-chosen",
+                    onEnd: function () {
+                        var order = [];
+                        _nbArtStrip.querySelectorAll(".apick-chip").forEach(function (el) { if (el.dataset.tag) order.push(el.dataset.tag); });
+                        if (!order.length) return;
+                        var by = {};
+                        _nbArtList.forEach(function (slug) { by[_nbArtKey(slug)] = slug; });
+                        var next = [];
+                        order.forEach(function (slug) { var row = by[_nbArtKey(slug)]; if (row) next.push(row); });
+                        _nbArtList.forEach(function (slug) { if (next.indexOf(slug) < 0) next.push(slug); });
+                        _nbArtList = next;
+                        var out = _nbArtOut();
+                        if (_nbArtInp) _nbArtInp.value = out;
+                        setW("nb_artists", out);
+                        refreshPreview();
+                    }
+                });
+            }
+            function _nbSyncArtists() {
+                var out = _nbArtOut();
+                if (_nbArtInp) _nbArtInp.value = out;
+                setW("nb_artists", out);
+                _nbRenderArtists();
+                refreshPreview();
+            }
+            function _nbDropArtist(slug) {
+                var k = _nbArtKey(slug);
+                _nbArtList = _nbArtList.filter(function (s) { return _nbArtKey(s) !== k; });
+                delete _nbArtWeights[k];
+                _nbSyncArtists();
+            }
+            function _nbAddArtistItem(item) {
+                if (!item) return;
+                var parts = _nbArtParts(item.tag || item.name || "");
+                if (!parts.slug) return;
+                var k = _nbArtKey(parts.slug);
+                var prev = _nbArtMeta[k] || {};
+                _nbArtMeta[k] = { thumb: item.thumb || prev.thumb || "", cn: item.cn || prev.cn || "", source: item.source || prev.source || "" };
+                if (window.animaHasWeight && window.animaHasWeight(parts.weight)) _nbArtWeights[k] = Number(parts.weight);
+                if (_nbArtList.some(function (s) { return _nbArtKey(s) === k; })) { _nbRenderArtists(); return; }
+                _nbArtList.push(parts.slug);
+                _nbSyncArtists();
+            }
+            function _nbWriteArtists(raw) {
+                var next = [];
+                var weights = {};
+                String(raw || "").split(/[,，]+/).forEach(function (part) {
+                    var bits = _nbArtParts(part);
+                    if (!bits.slug) return;
+                    var k = _nbArtKey(bits.slug);
+                    if (next.some(function (s) { return _nbArtKey(s) === k; })) return;
+                    next.push(bits.slug);
+                    if (window.animaHasWeight ? window.animaHasWeight(bits.weight) : Math.abs((bits.weight || 1) - 1) > 0.01) weights[k] = Number(bits.weight);
+                });
+                _nbArtList = next;
+                _nbArtWeights = weights;
+                var out = _nbArtOut();
+                if (_nbArtInp) _nbArtInp.value = out;
+                setW("nb_artists", out);
+                _nbRenderArtists();
+            }
             function _makeGenField(key, label, ph) {
                 var wrap = document.createElement("div");
                 wrap.style.cssText = "display:flex;align-items:center;gap:3px;flex:1;min-width:0;";
+                if (key === "artists") {
+                    if (!document.getElementById("apc-artist-strip-css")) {
+                        var aCss = document.createElement("style");
+                        aCss.id = "apc-artist-strip-css";
+                        aCss.textContent = ".apc-artist-strip{max-width:100%;margin:0;min-height:78px;flex:1;}.apc-artist-strip>.apick-add{margin:0;flex:0 0 64px;width:64px;height:64px;line-height:60px;font-size:28px;}";
+                        document.head.appendChild(aCss);
+                    }
+                    if (window.animaArtistEnsureStyles) window.animaArtistEnsureStyles();
+                    if (window.animaArtistEnsureSortable) window.animaArtistEnsureSortable();
+                    var _inpElA = _mkGenInput(key, ph);
+                    _inpElA.style.display = "none";
+                    _nbArtInp = _inpElA;
+                    _nbArtStrip = document.createElement("div");
+                    _nbArtStrip.className = "apick-strip apc-artist-strip";
+                    wrap.style.alignItems = "flex-start";
+                    wrap.appendChild(_mkLabelBtn(key, label, _inpElA, function (v) { _nbAddArtistItem({ tag: v }); }));
+                    wrap.appendChild(_nbArtStrip);
+                    wrap.appendChild(_inpElA);
+                    _nbWriteArtists((w.nb_artists && w.nb_artists.value) || "");
+                    if (window.animaArtistWarm) window.animaArtistWarm(function () { _nbRenderArtists(); });
+                    return wrap;
+                }
                 var _inpEl = _mkGenInput(key, ph);
                 var _iw = document.createElement("div");
                 _iw.style.cssText = "position:relative;flex:1;min-width:0;";
@@ -1051,7 +1247,7 @@ const NB_DEFAULT_ASSIGN = {
             };
             // 紧凑配对
             _makeGenRow([["count","计数","1girl, 2girls"], ["style","风格","anime style"], ["perspective","视角","from_above"], ["background","背景类型","cityscape"]]);
-            _makeGenRow([["artists","画师","artist:name"]]);
+            _makeGenRow([["artists","画师","ryanreos, quuni"]]);
             _makeGenRow([["atmosphere","氛围","cheerful"], ["lighting","光照","sunlight"], ["quality","质量","very aesthetic, masterpiece, no text"]]);
             _makeGenRow([["objects","物品","furniture, weapons"]]);
             _makeGenRow([["other","其他","未涵盖的标签"]]);
@@ -1129,51 +1325,6 @@ const NB_DEFAULT_ASSIGN = {
             tbGelChar.onclick = function(){ if(!_characters.length){alert("请先添加至少一个角色");return;} window._adexOnSelect = function(ch){ _showCharSlotPicker(ch, function(i){ _nbFillCharFromPick(ch, i); }); }; if(typeof window.openGelCharsPopup==="function") window.openGelCharsPopup(); };
             var _lbl1b = document.createElement("span"); _lbl1b.textContent = animaTxt("G站"); _lbl1b.style.cssText = "color:var(--anima-mute);font-size:12px;margin-right:10px;";
             grpChar.appendChild(tbGelChar);
-            // ── 画师分组 ──
-            const grpArt = document.createElement("div");
-            grpArt.style.cssText = "display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:10px;background:rgba(var(--anima-accent-hi-rgb),.22);border:1px solid rgba(var(--anima-accent-rgb),.28);";
-            const grpArtLbl = document.createElement("span");
-            grpArtLbl.textContent = animaTxt("🎨 画师");
-            grpArtLbl.style.cssText = "color:#e8d48a;font-size:12px;font-weight:600;margin-right:3px;user-select:none;white-space:nowrap;";
-            grpArt.appendChild(grpArtLbl);
-            toolbar.appendChild(grpArt);
-            var tbArtistSearch = _mkToolBtn("🎨", "搜画师 (Animadex)");
-            var _lbl2 = document.createElement("span"); _lbl2.textContent = animaTxt("画师"); _lbl2.style.cssText = "color:var(--anima-mute);font-size:13px;margin-right:10px;";
-            grpArt.appendChild(tbArtistSearch);
-            tbArtistSearch.onclick = function(){
-                window._adexOnSelect = function(a){
-                    var nm = ((a&&a.name)||"").trim().replace(/^@+/,"");
-                    if (!nm) return;
-                    try {
-                        var cur = (w.nb_artists?.value||"").split(/[,，]+/).map(function(s){return s.trim().replace(/^@+/,"");}).filter(Boolean);
-                        if (cur.indexOf(nm) < 0) cur.push(nm);
-                        setW("nb_artists", cur.join(", "));
-                        if (_genInputRefs && _genInputRefs["artists"]) { _genInputRefs["artists"].value = cur.join(", "); }
-                        refreshPreview();
-                    } catch(e){ console.error(e); }
-                };
-                if (typeof window.openArtistBrowse === "function") window.openArtistBrowse();
-            };
-            var tbArtistFav = _mkToolBtn("⭐", "画师收藏夹");
-            var _lbl3 = document.createElement("span"); _lbl3.textContent = animaTxt("收藏"); _lbl3.style.cssText = "color:var(--anima-mute);font-size:13px;";
-            grpArt.appendChild(tbArtistFav);
-            function _nbApplyArtist(nm) {
-                nm = String(nm || "").trim().replace(/^@+/, "");
-                if (!nm) return;
-                var cur = (w.nb_artists?.value || "").split(/[,，]+/).map(function(s){ return s.trim().replace(/^@+/, ""); }).filter(Boolean);
-                if (cur.indexOf(nm) < 0) cur.push(nm);
-                var joined = cur.join(", ");
-                setW("nb_artists", joined);
-                if (_genInputRefs && _genInputRefs["artists"]) _genInputRefs["artists"].value = joined;
-                refreshPreview();
-            }
-            tbArtistFav.onclick = function(){
-                window._adexOnSelect = null;
-                window._artistFavOnSelect = _nbApplyArtist;
-                window._artistFavFallback = _nbApplyArtist;
-                window._artistFavFallbackRefresh = function(){ refreshPreview(); };
-                if (typeof window.showArtistFavPopup === "function") window.showArtistFavPopup("danbooru");
-            };
             panel.appendChild(toolbar);
 
             // ── 角色区 ──
@@ -2267,6 +2418,7 @@ const NB_DEFAULT_ASSIGN = {
 
             setTimeout(() => {
                 for (const [key] of NB_GENERAL_FIELDS) {
+                    if (key === "artists") { _nbWriteArtists(w.nb_artists?.value || ""); continue; }
                     var _ref = _genInputRefs[key];
                     if (_ref) _ref.value = w["nb_" + key]?.value || "";
                 }

@@ -855,6 +855,9 @@ function injectStyles() {
     ].join("");
     document.head.appendChild(s);
 }
+injectStyles();
+window.animaArtistEnsureStyles = injectStyles;
+window.animaArtistEnsureSortable = ensureSortable;
 
 function thumbSrc(item, mode) {
     var raw = (item && item.thumb) || "";
@@ -1976,6 +1979,11 @@ app.registerExtension({
                 self._apFavRanked = null;
                 self._apFavRankedMode = "";
                 self._apPinOrder = readPinOrder();
+                window.__animaArtistFav = self._apFav;
+                window.__animaArtistKnown = self._apKnown;
+                window.__animaArtistKnownLoose = self._apKnownLoose;
+                window.__animaArtistPin = self._apPinOrder;
+                window.__animaArtistFavReady = true;
                 var local = readLocalCombos();
                 var server = (trio[2] && trio[2].success && trio[2].data && Array.isArray(trio[2].data.danbooru_artist_combos)) ? trio[2].data.danbooru_artist_combos : [];
                 var names = {};
@@ -2000,6 +2008,11 @@ app.registerExtension({
                 self._apLoading = false;
                 self._apRender();
                 if (self._apMask && self._apAddMode !== "adex" && self._apAddMode !== "manual") self._apPaintFav();
+                if (typeof self._apAfterReload === "function") {
+                    var done = self._apAfterReload;
+                    self._apAfterReload = null;
+                    try { done(); } catch (eDone) {}
+                }
             });
         };
 
@@ -3219,6 +3232,61 @@ app.registerExtension({
                 err.textContent = T("AnimaDex 暂时打不开");
                 grid.appendChild(err);
             });
+        };
+
+        function animaArtistHost(hooks) {
+            var host = Object.create(nodeType.prototype);
+            host._apHooks = hooks || {};
+            host._apState = { selected: [], roster: [], seeded: true, weights: {}, hidden: {} };
+            host._apEnsure = function () {
+                var tags = [];
+                try { tags = (host._apHooks.selected && host._apHooks.selected()) || []; } catch (eSel) { tags = []; }
+                host._apState.selected = tags.slice();
+                host._apState.roster = tags.map(function (t) { return { tag: t }; });
+                host._apState.seeded = true;
+                return host._apState;
+            };
+            host._apAdd = function (item) {
+                if (host._apHooks.onAdd) host._apHooks.onAdd(item);
+                host._apMarkAddGrid();
+            };
+            host._apAddMany = function (items) {
+                if (host._apHooks.onAddMany) host._apHooks.onAddMany(items);
+                else if (host._apHooks.onAdd) (items || []).forEach(function (it) { host._apHooks.onAdd(it); });
+                host._apMarkAddGrid();
+            };
+            host._apWrite = function () {};
+            host._apRender = function () {};
+            host._apSyncCombo = function () {};
+            host._apSeed = function () {};
+            host._apApplyKnownThumbs = function () {};
+            host._apRenderFoot = function () {};
+            host._apMarkCombos = function () {};
+            host._apMarkRoster = function () {};
+            if (window.__animaArtistFavReady && window.__animaArtistFav) {
+                host._apFav = window.__animaArtistFav;
+                host._apKnown = window.__animaArtistKnown || {};
+                host._apKnownLoose = window.__animaArtistKnownLoose || {};
+                host._apPinOrder = window.__animaArtistPin || [];
+                host._apFavReady = true;
+            }
+            return host;
+        }
+        window.animaArtistShowName = showName;
+        window.animaArtistMakeFace = makeFace;
+        window.animaArtistMakeX = makeX;
+        window.animaArtistKey = keyOf;
+        window.animaArtistNormTag = normTag;
+        window.animaOpenArtistAdd = function (hooks) {
+            var host = animaArtistHost(hooks);
+            host._apOpenFav();
+            if (!host._apFavReady) host._apReload();
+        };
+        window.animaArtistWarm = function (done) {
+            if (window.__animaArtistFavReady) { if (done) done(); return; }
+            var host = animaArtistHost({ selected: function () { return []; }, onAdd: function () {} });
+            host._apAfterReload = done || null;
+            if (!host._apLoading) host._apReload();
         };
     }
 });

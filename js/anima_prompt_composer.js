@@ -296,40 +296,194 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             // ── 5. 画师 ──
             const aCard = document.createElement("div"); aCard.style.cssText = "flex-shrink:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 10px 10px 12px;margin-bottom:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);";
             aCard.appendChild(mkLabel(animaTxt("🎨 画师"), "#e3a8b8"));
-            const aBar = document.createElement("div"); aBar.style.cssText = "display:flex;gap:4px;align-items:center;";
-            const aWrap = document.createElement("div"); aWrap.style.cssText = "position:relative;flex:1;min-width:0;";
-            const aInp = mkInput("artist_tags","逗号分隔画师");
-            aInp.style.cssText += ";padding-right:18px;";
-            aWrap.appendChild(aInp);
-            const aClear = document.createElement("span");
-            aClear.textContent = "✕"; aClear.title = "清空画师";
-            aClear.style.cssText = "position:absolute;top:50%;transform:translateY(-50%);right:5px;cursor:pointer;color:#e94560;font-size:11px;line-height:1;display:none;";
-            aClear.onclick = () => { aInp.value = ""; setW("artist_tags", ""); refreshPreview(); };
-            aWrap.appendChild(aClear);
-            aWrap.onmouseenter = function(){ aClear.style.display="block"; };
-            aWrap.onmouseleave = function(){ aClear.style.display="none"; };
-            aBar.appendChild(aWrap);
-            const aFavBtn = document.createElement("button");
-            aFavBtn.textContent = animaTxt("⭐ 收藏"); aFavBtn.title = animaTxt("画师收藏夹");
-            aFavBtn.style.cssText = "display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:8px;cursor:pointer;font-size:13px;background:rgba(255,255,255,.08);color:var(--anima-accent-soft);border:1px solid rgba(255,255,255,.16);transition:all 0.15s ease;user-select:none;vertical-align:middle;flex-shrink:0;";
-            aFavBtn.onmouseenter = function(){ aFavBtn.style.background="rgba(var(--anima-accent-rgb),0.15)"; aFavBtn.style.color="var(--anima-accent-soft)"; aFavBtn.style.borderColor="rgba(255,255,255,.28)"; aFavBtn.style.transform="translateY(-1px)"; };
-            aFavBtn.onmouseleave = function(){ aFavBtn.style.background="rgba(255,255,255,.08)"; aFavBtn.style.color="var(--anima-accent-soft)"; aFavBtn.style.borderColor="rgba(255,255,255,.16)"; aFavBtn.style.transform=""; };
-            aFavBtn.onclick = () => {
-                window._adexOnSelect = null;
-                window._artistFavOnSelect = applyArtistFav;
-                window._artistFavFallback = applyArtistFav;
-                window._artistFavFallbackRefresh = function(){ refreshPreview(); };
-                window.showArtistFavPopup("danbooru");
-            };
-            aBar.appendChild(aFavBtn);
-            const aAdexBtn = document.createElement("button");
-            aAdexBtn.textContent = "🎨 ADex"; aAdexBtn.title = "搜画师 (Animadex)";
-            aAdexBtn.style.cssText = "display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:8px;cursor:pointer;font-size:13px;background:rgba(255,255,255,.08);color:var(--anima-accent-soft);border:1px solid rgba(255,255,255,.16);transition:all 0.15s ease;user-select:none;vertical-align:middle;flex-shrink:0;";
-            aAdexBtn.onmouseenter = function(){ aAdexBtn.style.background="rgba(var(--anima-accent-rgb),0.15)"; aAdexBtn.style.color="var(--anima-accent-soft)"; aAdexBtn.style.borderColor="rgba(255,255,255,.28)"; aAdexBtn.style.transform="translateY(-1px)"; };
-            aAdexBtn.onmouseleave = function(){ aAdexBtn.style.background="rgba(255,255,255,.08)"; aAdexBtn.style.color="var(--anima-accent-soft)"; aAdexBtn.style.borderColor="rgba(255,255,255,.16)"; aAdexBtn.style.transform=""; };
-            aAdexBtn.onclick = () => { window._artistFavOnSelect = null; window._adexOnSelect = applyArtistPick; window.openArtistBrowse(); };
-            aBar.appendChild(aAdexBtn);
-            aCard.appendChild(aBar);
+            if (!document.getElementById("apc-artist-strip-css")) {
+                var aCss = document.createElement("style");
+                aCss.id = "apc-artist-strip-css";
+                aCss.textContent = ".apc-artist-strip{max-width:100%;margin:0;min-height:78px;flex:1;}.apc-artist-strip>.apick-add{margin:0;flex:0 0 64px;width:64px;height:64px;line-height:60px;font-size:28px;}";
+                document.head.appendChild(aCss);
+            }
+            if (window.animaArtistEnsureStyles) window.animaArtistEnsureStyles();
+            if (window.animaArtistEnsureSortable) window.animaArtistEnsureSortable();
+            const aInp = mkInput("artist_tags", "");
+            aInp.style.display = "none";
+            aCard.appendChild(aInp);
+            const aStrip = document.createElement("div");
+            aStrip.className = "apick-strip apc-artist-strip";
+            var _aList = [];
+            var _aWeights = {};
+            var _aMeta = {};
+            function artistKey(tag) {
+                if (window.animaArtistKey) return window.animaArtistKey(tag);
+                return String(tag || "").replace(/^@+/, "").replace(/\s+/g, "_").toLowerCase();
+            }
+            function artistNorm(raw) {
+                if (window.animaArtistNormTag) return window.animaArtistNormTag(raw);
+                var t = String(raw || "").trim().replace(/^@+/, "").replace(/\s+/g, "_");
+                return t ? ("@" + t) : "";
+            }
+            function artistItem(tag) {
+                var k = artistKey(tag);
+                var meta = _aMeta[k] || {};
+                var fav = (window.__animaArtistFav && window.__animaArtistFav[k]) || {};
+                return {
+                    tag: tag,
+                    thumb: meta.thumb || fav.thumb || "",
+                    cn: meta.cn || fav.cn || "",
+                    source: meta.source || fav.source || "danbooru"
+                };
+            }
+            function artistOut() {
+                return _aList.map(function (t) {
+                    var w = _aWeights[artistKey(t)];
+                    var base = t.indexOf("@") === 0 ? t : ("@" + t);
+                    if (window.animaHasWeight ? window.animaHasWeight(w) : (w && Math.abs(w - 1) > 0.01)) return "(" + base + ":" + Number(w).toFixed(1) + ")";
+                    return base;
+                }).join(", ");
+            }
+            function renderArtists() {
+                try { if (window.animaKillChipFlyouts) window.animaKillChipFlyouts(); } catch (eFly) {}
+                aStrip.innerHTML = "";
+                var add = document.createElement("button");
+                add.type = "button";
+                add.className = "apick-add";
+                add.title = animaTxt("添加画师");
+                add.setAttribute("aria-label", animaTxt("添加画师"));
+                add.textContent = "+";
+                add.addEventListener("click", function () {
+                    if (!window.animaOpenArtistAdd) return;
+                    window.animaOpenArtistAdd({
+                        selected: function () { return _aList.slice(); },
+                        onAdd: function (item) { addArtistItem(item); },
+                        onAddMany: function (items) { (items || []).forEach(addArtistItem); }
+                    });
+                });
+                aStrip.appendChild(add);
+                _aList.forEach(function (tag) {
+                    var k = artistKey(tag);
+                    var w = _aWeights[k];
+                    var weighted = window.animaHasWeight ? window.animaHasWeight(w) : (w && Math.abs(w - 1) > 0.01);
+                    var chip = document.createElement("div");
+                    chip.className = "apick-chip";
+                    chip.dataset.tag = tag;
+                    chip.title = animaTxt("拖动可调整顺序");
+                    var face = window.animaArtistMakeFace ? window.animaArtistMakeFace(artistItem(tag), { noSiteMenu: true }) : document.createElement("div");
+                    if (!face.className) face.className = "apick-face";
+                    if (window.animaArtistMakeX) face.appendChild(window.animaArtistMakeX(animaTxt("移出"), function () { dropArtist(tag); }));
+                    var name = document.createElement("div");
+                    name.className = "apick-name";
+                    var shown = window.animaArtistShowName ? window.animaArtistShowName(tag) : tag.replace(/^@/, "").replace(/_/g, " ");
+                    name.textContent = shown + (weighted ? (" " + Number(w).toFixed(1)) : "");
+                    chip.appendChild(face);
+                    chip.appendChild(name);
+                    if (window.animaBindChipFlyout) {
+                        window.animaBindChipFlyout(chip, {
+                            hover: false,
+                            rightClick: true,
+                            ignore: ".apick-x",
+                            getWeight: function () { return (_aWeights[k] != null && isFinite(_aWeights[k])) ? _aWeights[k] : 1; },
+                            setWeight: function (nw) {
+                                nw = window.animaClampWeight ? window.animaClampWeight(nw) : nw;
+                                if (nw == null || !isFinite(nw) || Math.abs(nw - 1) < 0.01) delete _aWeights[k];
+                                else _aWeights[k] = nw;
+                                var now = _aWeights[k];
+                                var on = window.animaHasWeight ? window.animaHasWeight(now) : (now && Math.abs(now - 1) > 0.01);
+                                name.textContent = shown + (on ? (" " + Number(now).toFixed(1)) : "");
+                                var out = artistOut();
+                                aInp.value = out;
+                                setW("artist_tags", out);
+                                refreshPreview();
+                            }
+                        });
+                    }
+                    aStrip.appendChild(chip);
+                });
+                bindArtistSort();
+            }
+            function syncArtists() {
+                var out = artistOut();
+                aInp.value = out;
+                setW("artist_tags", out);
+                renderArtists();
+                refreshPreview();
+            }
+            function dropArtist(tag) {
+                var k = artistKey(tag);
+                _aList = _aList.filter(function (t) { return artistKey(t) !== k; });
+                delete _aWeights[k];
+                syncArtists();
+            }
+            function addArtistItem(item) {
+                if (!item) return;
+                var tag = artistNorm(item.tag || item.name || "");
+                if (!tag) return;
+                var k = artistKey(tag);
+                var prev = _aMeta[k] || {};
+                _aMeta[k] = {
+                    thumb: item.thumb || prev.thumb || "",
+                    cn: item.cn || prev.cn || "",
+                    source: item.source || prev.source || ""
+                };
+                if (_aList.some(function (t) { return artistKey(t) === k; })) { renderArtists(); return; }
+                _aList.push(tag);
+                syncArtists();
+            }
+            function writeArtists(raw) {
+                var next = [];
+                var weights = {};
+                String(raw || "").split(/[,，]+/).forEach(function (part) {
+                    part = part.trim();
+                    if (!part) return;
+                    var parsed = window.animaParseWeightTag ? window.animaParseWeightTag(part) : { tag: part, weight: 1 };
+                    var tag = artistNorm(parsed.tag || part);
+                    if (!tag) return;
+                    var k = artistKey(tag);
+                    if (next.some(function (t) { return artistKey(t) === k; })) return;
+                    next.push(tag);
+                    if (window.animaHasWeight ? window.animaHasWeight(parsed.weight) : Math.abs((parsed.weight || 1) - 1) > 0.01) weights[k] = Number(parsed.weight);
+                });
+                _aList = next;
+                _aWeights = weights;
+                var out = artistOut();
+                aInp.value = out;
+                setW("artist_tags", out);
+                renderArtists();
+            }
+            function bindArtistSort() {
+                if (aStrip._apSort) { try { aStrip._apSort.destroy(); } catch (eSort) {} aStrip._apSort = null; }
+                if (!window.Sortable) return;
+                aStrip._apSort = window.Sortable.create(aStrip, {
+                    animation: 140,
+                    draggable: ".apick-chip",
+                    filter: ".apick-x, .apick-add",
+                    preventOnFilter: true,
+                    forceFallback: true,
+                    fallbackOnBody: true,
+                    fallbackTolerance: 5,
+                    ghostClass: "apick-ghost",
+                    chosenClass: "apick-chosen",
+                    onEnd: function () {
+                        var order = [];
+                        aStrip.querySelectorAll(".apick-chip").forEach(function (el) { if (el.dataset.tag) order.push(el.dataset.tag); });
+                        if (!order.length) return;
+                        var by = {};
+                        _aList.forEach(function (t) { by[artistKey(t)] = t; });
+                        var next = [];
+                        order.forEach(function (t) {
+                            var row = by[artistKey(t)];
+                            if (row) next.push(row);
+                        });
+                        _aList.forEach(function (t) { if (next.indexOf(t) < 0) next.push(t); });
+                        _aList = next;
+                        var out = artistOut();
+                        aInp.value = out;
+                        setW("artist_tags", out);
+                        refreshPreview();
+                    }
+                });
+            }
+            aCard.appendChild(aStrip);
+            writeArtists(w.artist_tags && w.artist_tags.value || aInp.value || "");
+            if (window.animaArtistWarm) window.animaArtistWarm(function () { renderArtists(); });
             panel.appendChild(aCard);
 
             // ── 6. 通用标签（折叠分类） ──
@@ -520,7 +674,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         if (markers.count) { cSel.value = markers.count; setW("count_tags", markers.count); }
                         if (markers.char) { var _ch = _dedupTags(markers.char); chInp.value = _ch; setW("character_tags", _ch); }
                         if (markers.series) { var _se = _dedupTags(markers.series); sInp.value = _se; setW("series_tags", _se); }
-                        if (markers.artist) { var _ar = _dedupTags(markers.artist); aInp.value = _ar; setW("artist_tags", _ar); }
+                        if (markers.artist) { writeArtists(_dedupTags(markers.artist)); }
                         if (markers.general) {
                             var gDeduped = markers.general.split(/[,，]+/).map(function(t){ return t.trim(); }).filter(function(t){
                                 var _tk = t.toLowerCase().replace(/_/g, " ").replace(/^@/, "");
@@ -1809,7 +1963,7 @@ const mt = _mtArr.join(", ");
                 const isAnima = mode === "Anima";
                 // 格式化函数
                 function fmtTag(t) { return t.replace(/_/g, " ").replace(/\(([^:)]*)\)/g, "\\($1\\)"); }
-                function fmtArtist(t) { return t.split(",").map(function(at){ at=at.trim(); if(!at)return""; var f=fmtTag(at); if (!isAnima) return f; return f.indexOf("@")===0 ? f : "@"+f; }).filter(Boolean).join(", "); }
+                function fmtArtist(t) { return t.split(/[,，]+/).map(function(at){ at=at.trim(); if(!at)return""; var parsed = window.animaParseWeightTag ? window.animaParseWeightTag(at) : { tag: at, weight: 1 }; var body = String(parsed.tag || at).replace(/^\(+/, "").replace(/\)+$/, ""); var f = fmtTag(body); if (!isAnima) f = f.replace(/^@+/, ""); else if (f.charAt(0) !== "@") f = "@" + f.replace(/^@+/, ""); if (window.animaHasWeight && window.animaHasWeight(parsed.weight)) return "(" + f + ":" + Number(parsed.weight).toFixed(1) + ")"; return f; }).filter(Boolean).join(", "); }
                 var rawSegs = []; // [[pos,tag],[pos,tag],...]
                 function addSeg(pos, txt) { if(txt) rawSegs.push([pos, txt]); }
                 if (isNoob) {
@@ -1881,7 +2035,7 @@ previewEl.innerHTML = (rawPartsHtml.length ? '<div style="color:var(--anima-acce
                 if (w.count_tags?.value) cSel.value = w.count_tags.value;
                 if (w.character_tags?.value) chInp.value = w.character_tags.value;
                 if (w.series_tags?.value) sInp.value = w.series_tags.value;
-                if (w.artist_tags?.value) aInp.value = w.artist_tags.value;
+                if (w.artist_tags?.value) writeArtists(w.artist_tags.value);
                 if (w.general_tags?.value) {
                     _gTagList = w.general_tags.value.split(/[,，]+/).map(t=>t.trim()).filter(Boolean);
                     // 重新解析权重格式 (tag:1.2) → _gWeights
@@ -1939,14 +2093,7 @@ previewEl.innerHTML = (rawPartsHtml.length ? '<div style="color:var(--anima-acce
                 }).slice(0, 8).forEach(function(t){ addGTag(t); });
                 renderGChips(); syncG(); refreshPreview();
             }
-            function applyArtistName(name) {
-                var raw = String(name || "").replace(/^@+/, "").replace(/[\s-]+/g, "_").toLowerCase();
-                if (!raw) return;
-                var nn = "@" + raw;
-                var cur = aInp.value.split(/[,，]+/).map(function(t){ return t.trim(); }).filter(Boolean);
-                if (cur.indexOf(nn) < 0) { cur.push(nn); aInp.value = cur.join(", "); setW("artist_tags", aInp.value); }
-                refreshPreview();
-            }
+            function applyArtistName(name) { addArtistItem({ tag: name }); }
             function applyArtistPick(it) { if (it && it.name) applyArtistName(it.name); }
             function applyArtistFav(nm) { applyArtistName(nm); }
             window._adexCharFallback = applyCharPick;
@@ -1956,18 +2103,12 @@ previewEl.innerHTML = (rawPartsHtml.length ? '<div style="color:var(--anima-acce
             // ── AnimaDex 画师弹窗无回调时的兜底（对应 artist_browse_popup.js）──
             window._artistBrowseFallback = function(it) {
                 if (!it || !it.name) return;
-                const _raw = (it.name || "").replace(/[\s-]+/g, "_").toLowerCase();
-                const nn = _raw.indexOf("@") === 0 ? _raw : "@" + _raw;
-                const cur = aInp.value.split(/[,，]+/).map(function(t){return t.trim();}).filter(Boolean);
-                if (!cur.includes(nn)) { cur.push(nn); aInp.value = cur.join(", "); setW("artist_tags", aInp.value); }
-                refreshPreview();
+                addArtistItem({ tag: it.name, thumb: it.thumb || it.thumb_url || "", cn: it.cn || "", source: "animadex" });
             };
             // ── 画师收藏弹窗无回调时的兜底（对应 artist_fav_popup.js）──
             window._artistFavFallback = function(t) {
                 if (!t) return;
-                const nn = String(t).indexOf("@") === 0 ? String(t) : "@" + String(t);
-                const cur = aInp.value.split(/[,，]+/).map(function(s){return s.trim();}).filter(Boolean);
-                if (cur.indexOf(nn) < 0) { cur.push(nn); aInp.value = cur.join(", "); setW("artist_tags", aInp.value); }
+                addArtistItem({ tag: t });
             };
             window._artistFavFallbackRefresh = function() { refreshPreview(); };
 

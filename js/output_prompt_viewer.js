@@ -139,6 +139,7 @@
     var LS_LIST_DEEP = "anima_opv_list_deep";
     var LS_SORT = "anima_opv_folder_sort";
     var LS_HEART = "anima_opv_heart_rate";
+    var LS_GRADE = "anima_opv_show_grade";
     var LS_PROMPT_SRC = "anima_opv_prompt_src";
     var LS_AUTO_SD = "anima_opv_auto_shutdown";
     var IMG_FAV_SUB = "__img_favs__";
@@ -222,6 +223,42 @@
     }
     function readPickDeep() {
         try { return localStorage.getItem(LS_PICK_DEEP) === "1"; } catch (e2) { return false; }
+    }
+    var SHOW_GRADE_IDS = ["general", "sensitive", "questionable", "explicit", "unknown"];
+    function normShowGrade(g) {
+        g = String(g || "");
+        if (g === "show") return "general";
+        if (g === "soft") return "sensitive";
+        if (g === "hide") return "explicit";
+        return SHOW_GRADE_IDS.indexOf(g) >= 0 ? g : "";
+    }
+    function readShowGrades() {
+        var raw = "";
+        try { raw = String(localStorage.getItem(LS_GRADE) || ""); } catch (eSg) { raw = ""; }
+        if (!raw) return [];
+        var arr = [];
+        try {
+            if (raw.charAt(0) === "[") arr = JSON.parse(raw);
+            else arr = raw.split(",");
+        } catch (eSg0) { arr = raw.split(","); }
+        if (!Array.isArray(arr)) return [];
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+            var g = normShowGrade(arr[i]);
+            if (g && out.indexOf(g) < 0) out.push(g);
+        }
+        return out;
+    }
+    function showGradeLabel(g) {
+        if (g === "general") return T("普通");
+        if (g === "sensitive") return T("敏感");
+        if (g === "questionable") return T("擦边");
+        if (g === "explicit") return T("深度");
+        if (g === "unknown") return T("未识别");
+        return T("所有");
+    }
+    function showGradesOn() {
+        return !!(state.showGrades && state.showGrades.length);
     }
     function readHeartRate() {
         var raw = "";
@@ -313,6 +350,37 @@
         _stampKey = "";
         loadList();
     }
+    function persistShowGrades() {
+        try {
+            if (showGradesOn()) localStorage.setItem(LS_GRADE, JSON.stringify(state.showGrades));
+            else localStorage.removeItem(LS_GRADE);
+        } catch (eSg2) {}
+    }
+    function toggleShowGrade(g) {
+        g = normShowGrade(g);
+        var list = (state.showGrades || []).slice();
+        if (!g) list = [];
+        else {
+            var at = list.indexOf(g);
+            if (at >= 0) list.splice(at, 1);
+            else list.push(g);
+            if (list.length >= SHOW_GRADE_IDS.length) list = [];
+        }
+        var prev = (state.showGrades || []).join(",");
+        state.showGrades = list;
+        if (prev === list.join(",")) {
+            syncShowGradeUi();
+            return;
+        }
+        persistShowGrades();
+        syncFilterUi();
+        state.page = 1;
+        state.sel = null;
+        closeLightbox();
+        _flowEnd = false;
+        _stampKey = "";
+        loadList();
+    }
     function setListSort(next) {
         if (SORT_CYCLE.indexOf(next) < 0) next = "newest";
         if (listSort() === next) {
@@ -386,6 +454,7 @@
         tagIndex: null, tagIndexSub: null, tagIndexBusy: false, tagFuzzy: [],
         listDeep: readListDeep(),
         heartRate: readHeartRate(),
+        showGrades: readShowGrades(),
         flowAnchor: null
     };
     var _tagColorCache = {};
@@ -451,6 +520,13 @@
     var ICON_FLOW = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="8.2" height="11.2" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="12.6" y="3.2" width="8.2" height="6.4" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="12.6" y="11.2" width="8.2" height="9.6" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3.2" y="16" width="8.2" height="4.8" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>';
     var ICON_FX = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2l1.35 6.1L20.8 12l-7.45 2.7L12 20.8l-1.35-6.1L3.2 12l7.45-2.7L12 3.2z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
     var ICON_ZOOM = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.7" stroke="currentColor" stroke-width="1.9"/><path d="M15.2 15.2L20 20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+    var GRADE_ICON = {
+        general: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        sensitive: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.6 12S6.4 6.6 12 6.6 21.4 12 21.4 12 17.6 17.4 12 17.4 2.6 12 2.6 12z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>',
+        questionable: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.8l8.4 15H3.6L12 3.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9.6v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="1" fill="currentColor"/></svg>',
+        explicit: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2c.4 2.4-.2 3.8-1.4 5-1.6 1.6-2.8 3-2.8 5.2 0 2.8 2.2 4.8 4.2 4.8 1.6 0 2.6-.8 3.2-1.8.6 1 1.6 1.8 3.2 1.8 2 0 4.2-2 4.2-4.8 0-2.2-1.2-3.6-2.8-5.2-1.2-1.2-1.8-2.6-1.4-5-1.2 1.4-2.2 2.2-3.2 2.2S13.2 4.6 12 3.2z" fill="currentColor"/></svg>',
+        unknown: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 9.5a2.8 2.8 0 015 1.5c-.6.8-1.4 1.2-1.7 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12.4" cy="16.7" r="1" fill="currentColor"/></svg>'
+    };
     var ICON_REFRESH = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.7 12A7.3 7.3 0 0 1 16.8 6.6L19 4.8V10H13.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.3 12A7.3 7.3 0 0 1 7.2 17.4L5 19.2V14H10.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 
@@ -664,6 +740,47 @@
             var nowTop = anchor.getBoundingClientRect().top - gal.getBoundingClientRect().top;
             gal.scrollTop += (nowTop - anchorOff);
         }
+        syncFlowPageLabel();
+    }
+    function stampFlowPage(items, page) {
+        var n = parseInt(page, 10) || 1;
+        for (var i = 0; i < (items || []).length; i++) {
+            if (items[i] && !items[i].flowPage) items[i].flowPage = n;
+        }
+    }
+    function visibleFlowPage() {
+        var page = 1;
+        var gal = document.getElementById("gallery");
+        var box = document.getElementById("grid");
+        if (!gal || !box) return page;
+        var top = gal.getBoundingClientRect().top;
+        var bottom = gal.getBoundingClientRect().bottom;
+        var tiles = box.querySelectorAll(".tile");
+        for (var i = 0; i < tiles.length; i++) {
+            var r = tiles[i].getBoundingClientRect();
+            if (r.bottom > top + 8 && r.top < bottom) {
+                var n = parseInt(tiles[i].getAttribute("data-gallery-page") || "", 10);
+                if (n) return n;
+            }
+        }
+        return page;
+    }
+    function flowPageText() {
+        var pages = state.pages || 1;
+        if (pages < 1) pages = 1;
+        return T("第") + visibleFlowPage() + " / " + pages + T("页");
+    }
+    function syncFlowPageLabel() {
+        if (!isFlow()) return;
+        var count = document.getElementById("count");
+        if (!count) return;
+        var loaded = (state.items || []).length;
+        count.textContent = "";
+        var pg = document.createElement("span");
+        pg.className = "pg-flow";
+        pg.textContent = flowPageText();
+        count.appendChild(pg);
+        count.appendChild(document.createTextNode(" · " + T("已加载") + " " + loaded + " / " + String(state.total || 0) + " " + T("张")));
     }
     function maybeLoadMore() {
         if (_refreshPending && galleryNearTop()) {
@@ -4295,7 +4412,8 @@
             characterKey: state.characterKey || "",
             tagKey: state.tagKey || "",
             modelKey: state.modelKey || "",
-            heartRate: flowBmHeart(state.heartRate)
+            heartRate: flowBmHeart(state.heartRate),
+            showGrades: (state.showGrades || []).slice()
         };
     }
     function flowBmSame(a, b) {
@@ -4312,7 +4430,8 @@
             && (a.characterKey || "") === (b.characterKey || "")
             && (a.tagKey || "") === (b.tagKey || "")
             && (a.modelKey || "") === (b.modelKey || "")
-            && flowBmHeart(a.heartRate) === flowBmHeart(b.heartRate);
+            && flowBmHeart(a.heartRate) === flowBmHeart(b.heartRate)
+            && (a.showGrades || []).slice().sort().join(",") === (b.showGrades || []).slice().sort().join(",");
     }
     function flowBmFind(row) {
         var items = flowBmStore().items;
@@ -4323,7 +4442,7 @@
         var folder = row && row.browseSub ? row.browseSub : T("输出目录");
         var bits = [folder, sortLabel((row && row.sort) || "newest")];
         if (row && row.deep === false) bits.push(T("不含子文件夹"));
-        if (row && (row.artistKey || row.soloArtist || row.seriesKey || row.characterKey || row.tagKey || row.modelKey || flowBmHeart(row.heartRate))) bits.push(T("含当前筛选"));
+        if (row && (row.artistKey || row.soloArtist || row.seriesKey || row.characterKey || row.tagKey || row.modelKey || flowBmHeart(row.heartRate) || (row.showGrades && row.showGrades.length))) bits.push(T("含当前筛选"));
         return bits.join(" · ");
     }
     function flowBmSkin(node) {
@@ -4403,6 +4522,7 @@
             tagKey: row.tagKey || "",
             modelKey: row.modelKey || "",
             heartRate: flowBmHeart(row.heartRate),
+            showGrades: Array.isArray(row.showGrades) ? row.showGrades.slice() : [],
             name: flowBmClean(row.name, 80) || (prev && prev.name) || row.filename,
             folder: String(row.folder || ""),
             thumb: row.thumb || (prev && prev.thumb) || "",
@@ -4455,6 +4575,13 @@
         state.tagKey = bm.tagKey || "";
         state.modelKey = bm.modelKey || "";
         state.heartRate = flowBmHeart(bm.heartRate);
+        state.showGrades = [];
+        var bmGrades = Array.isArray(bm.showGrades) ? bm.showGrades : (bm.showGrade ? [bm.showGrade] : []);
+        for (var gi = 0; gi < bmGrades.length; gi++) {
+            var gg = normShowGrade(bmGrades[gi]);
+            if (gg && state.showGrades.indexOf(gg) < 0) state.showGrades.push(gg);
+        }
+        persistShowGrades();
         state.browse = "flow";
         try { localStorage.setItem(LS_BROWSE, "flow"); } catch (eBr) {}
         state.page = 1;
@@ -8221,7 +8348,7 @@
         return state.view === "artist";
     }
     function filtersActive() {
-        return !!state.artistKey || !!state.soloArtist || !!state.seriesKey || !!state.characterKey || !!state.tagKey || !!state.heartRate || !!state.modelKey;
+        return !!state.artistKey || !!state.soloArtist || !!state.seriesKey || !!state.characterKey || !!state.tagKey || !!state.heartRate || !!state.modelKey || showGradesOn();
     }
     function clearAllFilters() {
         var dirty = filtersActive();
@@ -8242,6 +8369,10 @@
         if (state.heartRate) {
             state.heartRate = 0;
             try { localStorage.removeItem(LS_HEART); } catch (eHr2) {}
+        }
+        if (showGradesOn()) {
+            state.showGrades = [];
+            persistShowGrades();
         }
         setFilterMenu(false);
         syncFilterUi();
@@ -8296,6 +8427,7 @@
         if (state.modelKey) bits.push(T("模型") + " " + modelKeyList().map(modelLabel).join(" / "));
         if (state.heartRate === -1) bits.push(T("未评分"));
         else if (state.heartRate) bits.push(state.heartRate + T("颗爱心"));
+        if (showGradesOn()) bits.push(state.showGrades.map(showGradeLabel).join(" / "));
         if (state.soloArtist) bits.push(T("单画师"));
         var lab = el("span", "", bits.join(" · ") || T("筛选"));
         lab.className = "filter-status-lab";
@@ -8340,7 +8472,23 @@
         }
         if (liveSw) liveSw.textContent = liveModeOn() ? T("开") : T("关");
         syncHeartRateUi();
+        syncShowGradeUi();
         renderFilterStatus();
+    }
+    function syncShowGradeUi() {
+        var lab = document.getElementById("filter-grade-lab");
+        if (lab) lab.textContent = T("出镜分级");
+        var row = document.getElementById("filter-grade-row");
+        if (!row) return;
+        var btns = row.querySelectorAll("[data-grade]");
+        for (var i = 0; i < btns.length; i++) {
+            var g = btns[i].getAttribute("data-grade") || "";
+            var ico = GRADE_ICON[g] ? '<i class="grade-ico">' + GRADE_ICON[g] + "</i>" : "";
+            btns[i].innerHTML = ico + "<span>" + showGradeLabel(g) + "</span>";
+            btns[i].title = T("和 D/G 站一样可以多选。普通、敏感、擦边、深度按提示词标签判断。都不选就是全部。");
+            var on = g ? (state.showGrades || []).indexOf(g) >= 0 : !showGradesOn();
+            btns[i].classList.toggle("is-on", on);
+        }
     }
     function syncHeartRateUi() {
         var lab = document.getElementById("filter-rate-lab");
@@ -10199,8 +10347,8 @@
         applyBrowseChrome();
         if (!(state.items || []).length) {
             var emptyMsg = T("该文件夹没有图片");
-            if (state.subfolder === IMG_FAV_SUB && !state.artistKey && !state.soloArtist && !state.seriesKey && !state.characterKey && !state.tagKey && !state.heartRate && !state.modelKey) emptyMsg = T("收藏夹里还没有图片");
-            else if (isTrashView() && !state.artistKey && !state.soloArtist && !state.seriesKey && !state.characterKey && !state.tagKey && !state.heartRate && !state.modelKey) emptyMsg = T("查看器回收站是空的");
+            if (state.subfolder === IMG_FAV_SUB && !state.artistKey && !state.soloArtist && !state.seriesKey && !state.characterKey && !state.tagKey && !state.heartRate && !state.modelKey && !showGradesOn()) emptyMsg = T("收藏夹里还没有图片");
+            else if (isTrashView() && !state.artistKey && !state.soloArtist && !state.seriesKey && !state.characterKey && !state.tagKey && !state.heartRate && !state.modelKey && !showGradesOn()) emptyMsg = T("查看器回收站是空的");
             else if (state.artistKey && state.artistExact) emptyMsg = T("没有和这个画师串完全一致的图片");
             else if (state.artistKey && state.soloArtist) emptyMsg = T("没有该画师的单画师图");
             else if (state.seriesKey && state.characterKey) emptyMsg = T("没有该系列里这个角色的图片");
@@ -10211,6 +10359,7 @@
             else if (state.artistKey) emptyMsg = T("这个画师在本文件夹没有图");
             else if (state.heartRate === -1) emptyMsg = T("没有未评分的图片");
             else if (state.heartRate) emptyMsg = T("没有这个评分的图片");
+            else if (showGradesOn()) emptyMsg = T("没有这个分级的图片");
             else if (state.soloArtist) emptyMsg = T("没有只有一个画师标签的图片");
             box.appendChild(el("div", "", emptyMsg));
             box.lastChild.className = "empty";
@@ -10263,6 +10412,7 @@
         var cheap = fxCheap();
         var frag = document.createDocumentFragment();
         var tiles = [];
+        stampFlowPage(items, 1);
         for (var i = 0; i < items.length; i++) {
             var tile = makeTile(items[i], selKey, cheap ? -1 : i, cheap);
             tile.classList.add("is-new");
@@ -10371,6 +10521,7 @@
         tile.setAttribute("data-key", ek);
         tile.setAttribute("data-fn", it.filename || "");
         tile.setAttribute("data-sub", it.subfolder || "");
+        tile.setAttribute("data-gallery-page", String(it.flowPage || 1));
         tile.title = _editOn
             ? T("点选可勾选，按住 Shift 连选")
             : (state.compareOn
@@ -10426,6 +10577,15 @@
         };
         pic.appendChild(favBtn);
         pic.appendChild(makeHeartRow(it));
+        var grade = it.grade || "";
+        if (SHOW_GRADE_IDS.indexOf(grade) >= 0) {
+            var gradeMark = el("span");
+            gradeMark.className = "tile-grade is-" + grade;
+            gradeMark.innerHTML = GRADE_ICON[grade] || "";
+            gradeMark.title = showGradeLabel(grade);
+            gradeMark.setAttribute("aria-label", showGradeLabel(grade));
+            pic.appendChild(gradeMark);
+        }
         var editMark = el("span");
         editMark.className = "edit-mark";
         editMark.setAttribute("aria-hidden", "true");
@@ -10530,8 +10690,7 @@
         if (count) {
             count.textContent = "";
             if (isFlow()) {
-                var loaded = (state.items || []).length;
-                count.appendChild(document.createTextNode(T("已加载") + " " + loaded + " / " + String(state.total) + " " + T("张")));
+                syncFlowPageLabel();
             } else {
                 count.appendChild(document.createTextNode(String(state.total) + " " + T("张")));
             }
@@ -11093,6 +11252,7 @@
         if (state.modelKey) q += "&model=" + encodeURIComponent(state.modelKey);
         if (state.heartRate === -1) q += "&heart=none";
         else if (state.heartRate) q += "&heart=" + state.heartRate;
+        if (showGradesOn()) q += "&grade=" + encodeURIComponent(state.showGrades.join(","));
         q += "&" + listDeepQuery() + "&" + listSortQuery();
         if (state.flowAnchor && state.flowAnchor.filename) {
             q += "&anchor=" + encodeURIComponent(state.flowAnchor.filename);
@@ -11156,6 +11316,7 @@
                     var k = itemKey(more[j]);
                     if (!k || seen[k]) continue;
                     seen[k] = 1;
+                    more[j].flowPage = d.page || page;
                     state.items.push(more[j]);
                     added++;
                 }
@@ -11165,6 +11326,7 @@
             } else {
                 state.items = more;
                 state.page = d.page || 1;
+                stampFlowPage(state.items, state.page);
                 if (isFlow() && state.page >= state.pages) _flowEnd = true;
                 renderCrumb();
                 renderFolders();
@@ -11183,6 +11345,7 @@
                     hidePeek();
                     closeCtxMenu();
                     maybeLoadMore();
+                    syncFlowPageLabel();
                 }, { passive: true });
             }
             if (!silent) {
@@ -11190,7 +11353,7 @@
                 closeCtxMenu();
                 renderDetail();
             }
-            if (isFlow() && !append) setTimeout(maybeLoadMore, 80);
+            if (isFlow()) setTimeout(maybeLoadMore, 80);
         }).catch(function () {
             if (gen !== _listGen) return;
             _listBusy = false;
@@ -11210,11 +11373,12 @@
         if (state.artistKey) return T("正在按画师筛选…");
         if (state.heartRate === -1) return T("正在筛选未评分的图片…");
         if (state.heartRate) return T("正在按评分筛选…");
+        if (showGradesOn()) return T("正在按出镜分级筛选…");
         return T("正在加载…");
     }
 
     function showListBusy() {
-        if (!state.soloArtist && !state.artistKey && !state.seriesKey && !state.characterKey && !state.tagKey && !state.heartRate) return;
+        if (!state.soloArtist && !state.artistKey && !state.seriesKey && !state.characterKey && !state.tagKey && !state.heartRate && !showGradesOn()) return;
         var msg = listBusyText();
         renderFilterStatus(true);
         var box = document.getElementById("grid");
@@ -12204,6 +12368,15 @@
             menuClear.onclick = function (e) {
                 e.stopPropagation();
                 clearAllFilters();
+            };
+        }
+        var gradeRow = document.getElementById("filter-grade-row");
+        if (gradeRow) {
+            gradeRow.onclick = function (e) {
+                e.stopPropagation();
+                var btn = e.target && e.target.closest ? e.target.closest("[data-grade]") : null;
+                if (!btn || !gradeRow.contains(btn)) return;
+                toggleShowGrade(btn.getAttribute("data-grade"));
             };
         }
         var rateRow = document.getElementById("filter-rate-row");

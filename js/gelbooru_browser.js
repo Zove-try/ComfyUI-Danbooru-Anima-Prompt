@@ -970,7 +970,7 @@ if (typeof window.clampPopup !== "function") {
                     if (w) { w.computeSize = () => [0,0]; w.serialize = true; try { w.hidden = true; } catch(e){} }
                 });
 
-                let _page = 1, _results = [], _selectedPost = null, _totalPages = 0, _usePid = false;
+                let _page = 1, _results = [], _dumpLeft = null, _selectedPost = null, _totalPages = 0, _usePid = false;
                 let _activeRatings = new Set(_storedRatings), _sortOrder = _storedSort;
                 let _multiEnabled = false, _multiSelected = new Set();
                 let _tagFusionEnabled = false, _fusionActiveSlot = 1;
@@ -1330,6 +1330,13 @@ if (typeof window.clampPopup !== "function") {
                 };
 
                 const _gelLoadMore = () => {
+                    if (_dumpLeft) {
+                        if (_dumpLeft.length) {
+                            _results = _results.concat(_dumpLeft.splice(0, 40));
+                            renderGrid(true);
+                        }
+                        return;
+                    }
                     if (_gelLoading || _nextDisabled) return;
                     // 张数比例法（地藏画廊同款）：前方缓冲不足才加载，不依赖像素高度
                     const _total = gridContainer.querySelectorAll(".gel-img-card").length;
@@ -1500,6 +1507,7 @@ if (typeof window.clampPopup !== "function") {
                     doSearch();
                 };
                     async function doSearch(append) {
+                    if (append !== true) _dumpLeft = null;
                     const _gen = (append === true) ? _gelSearchGen : (++_gelSearchGen);
                     _gelLoading = true;
                     if (append !== true && _page === 1) { _pageCursors = {1: ""}; _lastPageId = 0; _seenIds = new Set(); _imgHCache = {}; }
@@ -2222,19 +2230,20 @@ if (typeof window.clampPopup !== "function") {
                             if (!root || !_favFacetCache || !_favFacetCache.data) return;
                             const panel = root.querySelector(".db-fav-filter-panel");
                             if (!panel) return;
-                            const loading = panel.querySelector(".db-fav-filter-loading");
+                            const host = panel.querySelector(".db-fav-filter-body") || panel;
+                            const loading = host.querySelector(".db-fav-filter-loading");
                             if (loading) loading.remove();
                             const facets = _favFacetCache.data;
                             const artBtn = panel.querySelector(".db-fav-filter-show-artist");
                             if (artBtn && !(facets.artist && facets.artist.length)) artBtn.remove();
-                            panel.querySelectorAll(".db-fav-filter-sec").forEach(function(el) { el.remove(); });
-                            const empty = panel.querySelector(".db-fav-filter-empty");
+                            host.querySelectorAll(".db-fav-filter-sec").forEach(function(el) { el.remove(); });
+                            const empty = host.querySelector(".db-fav-filter-empty");
                             if (empty) empty.remove();
                             const html = _favChipRowHtml("series", "系列", facets.series)
                                 + _favChipRowHtml("character", _favCharacterTitle(), _favCharacterFacets(facets))
                                 + _favChipRowHtml("artist", "画师", facets.artist);
-                            if (html) panel.insertAdjacentHTML("beforeend", html);
-                            else panel.insertAdjacentHTML("beforeend", '<div class="db-fav-filter-empty" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">暂无系列/角色数据。请到设置里一键为旧收藏补全标签。</div>');
+                            if (html) host.insertAdjacentHTML("beforeend", html);
+                            else host.insertAdjacentHTML("beforeend", '<div class="db-fav-filter-empty" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">暂无系列/角色数据。请到设置里一键为旧收藏补全标签。</div>');
                         }
                         function _favItemMatch(item, filter) {
                             if (!filter || !item) return true;
@@ -2255,12 +2264,14 @@ if (typeof window.clampPopup !== "function") {
                             html += '<div style="display:flex;flex-direction:column;gap:6px;">';
                             html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">';
                             html += '<input class="db-fav-filter-q-series" value="' + _favEsc(_favFilterQSeries) + '" placeholder="搜系列…" style="flex:1;min-width:140px;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
+                            html += '<button type="button" class="db-fav-filter-toggle" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + animaTxt("收起") + "</button>";
                             if (_favFilter) html += '<button type="button" class="db-fav-filter-clear" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">清除筛选</button>';
                             if (!_favShowArtist && (!cached || (cached.artist && cached.artist.length))) html += '<button type="button" class="db-fav-filter-show-artist" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">显示画师</button>';
                             html += "</div>";
                             html += '<input class="db-fav-filter-q-char" value="' + _favEsc(_favFilterQChar) + '" placeholder="搜角色…" style="width:100%;box-sizing:border-box;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
                             html += '<div style="font-size:11px;color:var(--anima-mute-dim);">' + animaTxt("右键角色或系列可设备注") + "</div>";
                             html += "</div>";
+                            html += '<div class="db-fav-filter-body" style="max-height:148px;overflow:auto;margin-top:6px;">';
                             if (cached) {
                                 const facets = cached;
                                 const ser = facets.series, cha = facets.character, art = facets.artist;
@@ -2271,7 +2282,7 @@ if (typeof window.clampPopup !== "function") {
                             } else {
                                 html += '<div class="db-fav-filter-loading" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">加载筛选…</div>';
                             }
-                            html += "</div>";
+                            html += "</div></div>";
                             return html;
                         }
                         function _favFillFilterPanel(root) {
@@ -2282,14 +2293,14 @@ if (typeof window.clampPopup !== "function") {
                         function _favToggleFilterPanel(root, fallbackRender) {
                             _favFilterOpen = !_favFilterOpen;
                             const btn = root && root.querySelector(".db-fav-filter-toggle");
-                            if (btn) btn.textContent = animaTxt("筛选 ") + (_favFilterOpen ? "▴" : "▾");
+                            if (btn) btn.textContent = _favFilterOpen ? animaTxt("收起") : animaTxt("筛选 ▾");
                             const existing = root && root.querySelector(".db-fav-filter-panel");
                             if (!_favFilterOpen) {
                                 if (existing) existing.remove();
                                 return;
                             }
                             if (existing) return;
-                            const bar = root && root.querySelector(".db-mode-bar");
+                            const bar = root && (root.querySelector(".db-fav-head") || root.querySelector(".db-mode-bar"));
                             if (!bar || !_favPanelItems || !_favPanelKeys) {
                                 if (typeof fallbackRender === "function") fallbackRender();
                                 return;
@@ -2657,16 +2668,17 @@ if (typeof window.clampPopup !== "function") {
                                 const head = $el("div",{className:"db-fav-head",style:{position:"sticky",top:0,zIndex:40,isolation:"isolate",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",marginBottom:"10px"}});
                                 head.innerHTML = '<div class="db-mode-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 8px;border-bottom:1px solid var(--anima-line);">'
                                     + '<span style="color:#f87171;font-size:13px;font-weight:bold;">☑ 多选</span>'
-                                    + '<button type="button" class="db-fav-filter-toggle" style="flex-shrink:0;position:relative;z-index:2;padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">筛选 ' + (_favFilterOpen ? "▴" : "▾") + '</button>'
+                                    + '<button type="button" class="db-fav-filter-toggle" style="flex-shrink:0;position:relative;z-index:2;padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (_favFilterOpen ? animaTxt("收起") : animaTxt("筛选 ▾")) + '</button>'
                                     + '<button type="button" class="db-img-sel-all" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (_favFilter ? "全选筛选" : "全选") + '</button>'
                                     + '<button type="button" class="db-img-sel-none" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">取消</button>'
                                     + '<button type="button" class="gel-fav-sort-btn" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:#fbbf24;cursor:pointer;font-size:11px;font-weight:700;">' + (_favSortAsc ? "↑ 旧→新" : "↓ 新→旧") + '</button>'
                                     + '<span class="db-tool-item" style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--anima-ink-soft);">🖼<input class="gel-fav-zoom" type="range" min="0.5" max="2" step="0.1" value="' + _gFavZoom + '" style="width:50px;cursor:pointer;"></span>'
-                                    + '</div>'
-                                    + _favFilterPanelHtml(catData, visibleKeys);
+                                    + '</div>';
                                 _favPanelItems = catData;
                                 _favPanelKeys = visibleKeys;
                                 mainArea.appendChild(head);
+                                const _gelPanelHtml = _favFilterPanelHtml(catData, visibleKeys);
+                                if (_gelPanelHtml) head.insertAdjacentHTML("afterend", _gelPanelHtml);
                                 if (_favFilterOpen) {
                                     const _fsig = visibleKeys.join("\0");
                                     if (!(_favFacetCache && _favFacetCache.sig === _fsig)) {
@@ -2719,7 +2731,7 @@ if (typeof window.clampPopup !== "function") {
                                 }
                                 }
                                 const _fillPager=()=>{pagerBar.innerHTML="";pagerBar.style.display="none";if(totalPages<=1)return;pagerBar.style.display="flex";pagerBar.style.justifyContent="center";pagerBar.style.alignItems="center";pagerBar.style.gap="8px";const mkPrev=()=>$el("span",{textContent:"◀",style:{padding:"2px 8px",cursor:"pointer",fontWeight:"700",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",borderRadius:"6px",background:"rgba(var(--anima-input-rgb),.86)",color:_imgPage>0?"var(--anima-ink-strong)":"var(--anima-mute-dim)"},onclick:()=>{if(_imgPage>0){_imgPage--;renderPopup();}}});const mkNext=()=>$el("span",{textContent:"▶",style:{padding:"2px 8px",cursor:"pointer",fontWeight:"700",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",borderRadius:"6px",background:"rgba(var(--anima-input-rgb),.86)",color:_imgPage<totalPages-1?"var(--anima-ink-strong)":"var(--anima-mute-dim)"},onclick:()=>{if(_imgPage<totalPages-1){_imgPage++;renderPopup();}}});pagerBar.appendChild(mkPrev());pagerBar.appendChild($el("span",{textContent:"第 ",style:{color:"var(--anima-ink-soft)",fontSize:"12px"}}));const gInp=$el("input",{type:"number",min:"1",max:String(totalPages),value:String(_imgPage+1),style:{width:"50px",padding:"2px 4px",borderRadius:"3px",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",color:"var(--anima-ink-mid)",fontSize:"12px",outline:"none"}});const doGoto=()=>{const v=parseInt(gInp.value,10);if(!isNaN(v)){_imgPage=Math.min(Math.max(v,1),totalPages)-1;renderPopup();mainArea.scrollTop=0;}};gInp.addEventListener("keydown",(ev)=>{if(ev.key==="Enter"){ev.stopPropagation();doGoto();}});pagerBar.appendChild(gInp);pagerBar.appendChild($el("span",{textContent:" / "+totalPages+" 页",style:{color:"var(--anima-ink-soft)",fontSize:"12px"}}));pagerBar.appendChild($el("span",{textContent:"跳转",style:{padding:"2px 8px",cursor:"pointer",fontSize:"12px",fontWeight:"700",color:"var(--anima-ink-strong)",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",borderRadius:"6px",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)"},onclick:()=>{doGoto();}}));pagerBar.appendChild(mkNext());};_fillPager();
-                                if (_sel.size>0) { const btns=$el("div",{style:{textAlign:"center",padding:"8px 0",borderTop:"1px solid var(--anima-line)"}});btns.appendChild($el("span",{textContent:"已选 "+_sel.size+" 张",style:{color:"var(--anima-ink-soft)",fontSize:"11px",marginRight:"8px"}}));btns.appendChild($el("button",{textContent:"📤 输出",style:{padding:"4px 12px",margin:"0 4px",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",background:"linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi))",color:"#fff",cursor:"pointer",borderRadius:"3px",fontSize:"12px"},onclick:()=>{const loaded=[];const allTags=[];for(const k of _sel){const info=catData[k];if(info){loaded.push({id:k,tags:info.cn||"",preview_url:info.thumb||"",sample_url:info.sample_url||info.thumb||"",file_url:info.file_url||"",rating:"general",score:0,width:info.width||0,height:info.height||0,source:info.source||""});allTags.push(...(info.cn||"").split(" ").filter(Boolean));}}if(loaded.length>0){_results=loaded;renderGrid();}const merged=_filterBlacklist([...new Set(allTags)].join(", "));const sw=node.widgets?.find(w=>w.name==="selection_data");if(sw)sw.value=JSON.stringify({mode:"multi",ids:[..._sel],merged_tags:merged});closePopup();}}));btns.appendChild($el("button",{textContent:"🗑 删除",style:{padding:"4px 12px",margin:"0 4px",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",background:"#f87171",color:"#fff",cursor:"pointer",borderRadius:"3px",fontSize:"12px"},onclick:()=>{const n=_sel.size;const msg=n>1?"确认删除 "+n+" 张图片？":"确认删除该图片？";_confirmDialog(msg,async(ok)=>{if(!ok)return;for(const k of _sel)await fetch("/gelbooru_anima/favorites/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tag:k,category:"images"})});_favCache=null;_sel.clear();closePopup();showFavPopup();});}}));mainArea.appendChild(btns); }
+                                if (_sel.size>0) { const btns=$el("div",{style:{textAlign:"center",padding:"8px 0",borderTop:"1px solid var(--anima-line)"}});btns.appendChild($el("span",{textContent:"已选 "+_sel.size+" 张",style:{color:"var(--anima-ink-soft)",fontSize:"11px",marginRight:"8px"}}));btns.appendChild($el("button",{textContent:"📤 输出",style:{padding:"4px 12px",margin:"0 4px",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",background:"linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi))",color:"#fff",cursor:"pointer",borderRadius:"3px",fontSize:"12px"},onclick:()=>{const loaded=[];const ids=[];for(const k of _sel){const info=catData[k];if(!info)continue;ids.push(k);loaded.push({id:k,tags:info.cn||"",preview_url:info.thumb||"",sample_url:info.sample_url||info.thumb||"",file_url:info.file_url||"",rating:"general",score:0,width:info.width||0,height:info.height||0,source:info.source||""});}_dumpLeft=loaded.slice();_results=_dumpLeft.splice(0,40);_nextDisabled=true;if(_results.length)renderGrid();const sw=node.widgets?.find(w=>w.name==="selection_data");if(sw)sw.value=JSON.stringify({mode:"multi",ids:ids,merged_tags:""});closePopup();if(loaded.length){const tagSet=new Set();let ti=0;const mergeStep=()=>{const end=Math.min(loaded.length,ti+250);for(;ti<end;ti++){const parts=String(loaded[ti].tags||"").split(" ");for(let j=0;j<parts.length;j++)if(parts[j])tagSet.add(parts[j]);}if(ti<loaded.length){setTimeout(mergeStep,0);return;}if(sw)sw.value=JSON.stringify({mode:"multi",ids:ids,merged_tags:_filterBlacklist(Array.from(tagSet).join(", "))});};setTimeout(mergeStep,40);}}}));btns.appendChild($el("button",{textContent:"🗑 删除",style:{padding:"4px 12px",margin:"0 4px",border:"1px solid rgba(var(--anima-line-soft-rgb),.42)",background:"#f87171",color:"#fff",cursor:"pointer",borderRadius:"3px",fontSize:"12px"},onclick:()=>{const n=_sel.size;const msg=n>1?"确认删除 "+n+" 张图片？":"确认删除该图片？";_confirmDialog(msg,async(ok)=>{if(!ok)return;for(const k of _sel)await fetch("/gelbooru_anima/favorites/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tag:k,category:"images"})});_favCache=null;_sel.clear();closePopup();showFavPopup();});}}));mainArea.appendChild(btns); }
                                 sidebar.innerHTML="";const addSI=(label,count,folderName)=>{const sel=_imgFolder===folderName;const div=$el("div",{textContent:label+" ("+count+")",style:{padding:"3px 6px 3px 12px",cursor:"pointer",fontSize:"12px",color:sel?"var(--anima-ink-mid)":"var(--anima-ink-soft)",borderRadius:"3px",background:sel?"var(--anima-line)":"transparent",marginBottom:"1px",userSelect:"none"},onclick:()=>{_imgFolder=folderName;_imgPage=0;_sel.clear();_favFilter=null;_favFacetCache=null;renderPopup();}});if(folderName&&folderName!=="__all"){div.addEventListener("dragover",(e)=>{e.preventDefault();e.stopPropagation();div.style.background="var(--anima-line)";div.style.outline="2px solid #f87171";});div.addEventListener("dragleave",()=>{div.style.background=sel?"var(--anima-line)":"transparent";div.style.outline="";});div.addEventListener("drop",(e)=>{e.preventDefault();e.stopPropagation();div.style.background=sel?"var(--anima-line)":"transparent";div.style.outline="";const ids=JSON.parse(e.dataTransfer.getData("text/gel-drag")||"[]");if(!ids.length)return;fetch("/gelbooru_anima/favorites/folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"move",category:"images",item_keys:ids,target_folder:folderName})}).then(r=>r.json()).then(d=>{if(d.success){_favCache=null;_getFavs(true).then(f=>{_gelAssignFavs(f);renderPopup();});}});});if(folderName!=="__tmp"){div.addEventListener("contextmenu",(e)=>{e.preventDefault();e.stopPropagation();_confirmDialog("删除文件夹「"+folderName+"」？图片将移至未分类",(ok)=>{if(!ok)return;fetch("/gelbooru_anima/favorites/folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",category:"images",name:folderName})}).then(r=>r.json()).then(d=>{if(d.success){_favCache=null;_getFavs(true).then(f=>{_gelAssignFavs(f);renderPopup();});}});});});}}if(folderName===null){div.addEventListener("dragover",(e)=>{e.preventDefault();e.stopPropagation();div.style.background="var(--anima-line)";div.style.outline="2px solid #f87171";});div.addEventListener("dragleave",()=>{div.style.background=sel?"var(--anima-line)":"transparent";div.style.outline="";});div.addEventListener("drop",(e)=>{e.preventDefault();e.stopPropagation();div.style.background=sel?"var(--anima-line)":"transparent";div.style.outline="";const ids=JSON.parse(e.dataTransfer.getData("text/gel-drag")||"[]");if(!ids.length)return;fetch("/gelbooru_anima/favorites/folder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"remove_from_all",category:"images",item_keys:ids})}).then(r=>r.json()).then(d=>{if(d.success){_favCache=null;_getFavs(true).then(f=>{_gelAssignFavs(f);renderPopup();});}});});}sidebar.appendChild(div);};
                                 addSI("📂 全部",allKeys.length,"__all");addSI("📂 未分类",uncatKeys.length,null);
                                 _gelRenderUserFolders();

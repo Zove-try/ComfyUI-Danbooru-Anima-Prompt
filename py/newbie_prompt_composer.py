@@ -20,7 +20,7 @@ CHARACTER_FIELDS = [
 
 GENERAL_FIELDS = [
     ("count",       "计数",     "1girl, 2girls, solo..."),
-    ("artists",     "画师",     "artist:name，逗号分隔"),
+    ("artists",     "画师",     "画师名，逗号分隔"),
     ("style",       "风格",     "anime style, digital art..."),
     ("background",  "背景类型", "white_background, indoors, cityscape..."),
     ("perspective", "视角",     "from_above, close-up, wide_angle..."),

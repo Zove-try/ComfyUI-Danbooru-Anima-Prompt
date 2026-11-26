@@ -28,6 +28,9 @@ MAX_HOPS = 48
 INDEX_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "output_artist_index.json")
 INDEX_VER = 4
 _INDEX_LOCK = threading.Lock()
+_INDEX_DIRTY = False
+_GRADE_JOBS = {}
+_GRADE_JOB_LOCK = threading.Lock()
 _INDEX_LIVE = None
 _INDEX_LIVE_ROOT = None
 _AGG_CACHE = {}
@@ -2798,7 +2801,11 @@ def format_artist_composer(tag):
 
 def format_artist_newbie(tag):
     s = _artist_core(tag).replace(" ", "_")
-    return ("artist:" + s) if s else ""
+    if not s:
+        return ""
+    s = re.sub(r"(?<!\\)\(", r"\\(", s)
+    s = re.sub(r"(?<!\\)\)", r"\\)", s)
+    return s
 
 
 def _artist_tag_list(artist_tag):
@@ -3540,7 +3547,75 @@ def _index_rec_ok(rec, mtime, size):
     )
 
 
-def ensure_folder_index(subfolder=""):
+def _flush_index_if_dirty():
+    global _INDEX_DIRTY
+    with _INDEX_LOCK:
+        if not _INDEX_DIRTY or not isinstance(_INDEX_LIVE, dict):
+            _INDEX_DIRTY = False
+            return
+        data = _INDEX_LIVE
+        _INDEX_DIRTY = False
+    try:
+        with _INDEX_LOCK:
+            _save_index(data)
+    except Exception:
+        pass
+
+
+def _index_todo(on_disk, files, stats):
+    todo = []
+    for name, meta in on_disk.items():
+        path, mtime, size = meta
+        old = files.get(name)
+        if _index_rec_ok(old, mtime, size):
+            stats["reused"] += 1
+        else:
+            todo.append((path, name, mtime, size))
+    return todo
+
+
+def _index_fresh(todo, stats):
+    fresh = {}
+    if not todo:
+        return fresh
+    workers = 8 if len(todo) > 8 else 1
+    if workers == 1:
+        for path, name, mtime, size in todo:
+            fn, rec = _index_one_png(path, name, mtime, size)
+            fresh[fn] = rec
+            stats["new"] += 1
+        return fresh
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = [pool.submit(_index_one_png, path, name, mtime, size) for path, name, mtime, size in todo]
+        for fut in futs:
+            fn, rec = fut.result()
+            fresh[fn] = rec
+            stats["new"] += 1
+    return fresh
+
+
+def _merge_index_files(sub, updates, save):
+    global _INDEX_DIRTY
+    if not updates:
+        return
+    with _INDEX_LOCK:
+        data = _load_index(_output_root())
+        bucket = data["folders"].get(sub) or {"files": {}}
+        files = bucket.get("files") if isinstance(bucket, dict) else {}
+        if not isinstance(files, dict):
+            files = {}
+        files.update(updates)
+        data["folders"][sub] = {"files": files}
+        if save:
+            try:
+                _save_index(data)
+            except Exception:
+                pass
+        else:
+            _INDEX_DIRTY = True
+
+
+def ensure_folder_index(subfolder="", only_names=None, save=True):
     root = _output_root()
     sub = _safe_sub(subfolder)
     folder = os.path.join(root, sub) if sub else root
@@ -3549,6 +3624,49 @@ def ensure_folder_index(subfolder=""):
         return {}, stats
     if not _is_inside(root, folder) or not os.path.isdir(folder):
         return {}, stats
+    if only_names is not None:
+        on_disk = {}
+        seen = set()
+        for raw in only_names:
+            name = os.path.basename(str(raw or ""))
+            if not name or name in seen or name.startswith("."):
+                continue
+            if os.path.splitext(name)[1].lower() != ".png":
+                continue
+            seen.add(name)
+            path = os.path.join(folder, name)
+            if not os.path.isfile(path):
+                continue
+            try:
+                st = os.stat(path)
+            except OSError:
+                continue
+            on_disk[name] = (path, st.st_mtime, st.st_size)
+        stats["png"] = len(on_disk)
+        with _INDEX_LOCK:
+            data = _load_index(root)
+            bucket = data["folders"].get(sub) or {"files": {}}
+            files = bucket.get("files") if isinstance(bucket, dict) else {}
+            if not isinstance(files, dict):
+                files = {}
+            else:
+                files = dict(files)
+        fresh = _index_fresh(_index_todo(on_disk, files, stats), stats)
+        updates = {}
+        for name, meta in on_disk.items():
+            path, mtime, size = meta
+            rec = fresh.get(name)
+            if not rec or not _index_rec_ok(rec, mtime, size):
+                old = files.get(name)
+                if _index_rec_ok(old, mtime, size):
+                    continue
+                _fn, rec = _index_one_png(path, name, mtime, size)
+                stats["new"] += 1
+            updates[name] = rec
+            files[name] = rec
+        stats["dirty"] = bool(updates)
+        _merge_index_files(sub, updates, save)
+        return files, stats
     on_disk = {}
     try:
         with os.scandir(folder) as it:
@@ -3582,7 +3700,7 @@ def ensure_folder_index(subfolder=""):
                 todo.append((path, name, mtime, size))
     fresh = {}
     if todo:
-        workers = 4 if len(todo) > 8 else 1
+        workers = 8 if len(todo) > 8 else 1
         if workers == 1:
             for path, name, mtime, size in todo:
                 fn, rec = _index_one_png(path, name, mtime, size)
@@ -3725,6 +3843,99 @@ def rec_tag_keys(rec):
     return unique_tag_keys_from(
         list(rec.get("artists") or []) + list(rec.get("characters") or []) + list(rec.get("series") or [])
     )
+
+
+# 四档对齐 D/G 站：普通 / 敏感 / 擦边 / 深度。先看更露骨的档。
+_GRADE_EXPLICIT = (
+    "penis", "pussy", "anus", "testicles", "pubic_hair", "clitoris", "vagina",
+    "sex", "vaginal", "anal", "paizuri", "cum", "ejaculation", "fellatio",
+    "cunnilingus", "handjob", "footjob", "rape", "masturbation", "pussy_juice",
+    "erection", "penetration", "cervix", "bukkake", "gangbang", "fingering",
+    "dildo", "vibrator", "sex_toy", "uncensored", "after_sex", "oral",
+)
+_GRADE_QUESTIONABLE = (
+    "nude", "naked", "topless", "bottomless", "nipples", "areolae", "areola",
+    "no_panties", "cameltoe", "sideboob", "underboob", "ass", "panties_aside",
+    "ahegao", "bondage",
+)
+_GRADE_SENSITIVE = (
+    "bikini", "swimsuit", "underwear", "panties", "bra", "lingerie", "cleavage",
+    "suggestive", "see-through", "see_through", "wet_clothes", "skirt_lift",
+    "shirt_lift", "clothes_lift", "playboy_bunny", "micro_bikini",
+    "slingshot_swimsuit", "no_bra", "naked_apron", "naked_towel",
+)
+_SHOW_GRADES = ("general", "sensitive", "questionable", "explicit", "unknown")
+_GRADE_ALIAS = {"show": "general", "soft": "sensitive", "hide": "explicit"}
+
+
+def _norm_show_grades(raw):
+    if isinstance(raw, (list, tuple, set)):
+        parts = [str(x) for x in raw]
+    else:
+        parts = str(raw or "").replace(";", ",").split(",")
+    out = []
+    for part in parts:
+        g = _GRADE_ALIAS.get(part.strip().lower(), part.strip().lower())
+        if g in _SHOW_GRADES and g not in out:
+            out.append(g)
+    return out
+
+
+def _stem_hit(tag, stem):
+    if tag == stem:
+        return True
+    if tag.startswith(stem + "_"):
+        return True
+    if tag.endswith("_" + stem):
+        return True
+    return ("_" + stem + "_") in tag
+
+
+def image_show_grade(rec):
+    tags = rec_tag_keys(rec)
+    if not tags:
+        return "unknown"
+    for tag in tags:
+        if tag == "rating_explicit":
+            return "explicit"
+        for stem in _GRADE_EXPLICIT:
+            if _stem_hit(tag, stem):
+                return "explicit"
+    for tag in tags:
+        if tag == "rating_questionable":
+            return "questionable"
+        for stem in _GRADE_QUESTIONABLE:
+            if _stem_hit(tag, stem):
+                return "questionable"
+    for tag in tags:
+        if tag == "rating_sensitive":
+            return "sensitive"
+        for stem in _GRADE_SENSITIVE:
+            if _stem_hit(tag, stem):
+                return "sensitive"
+    return "general"
+
+
+def _cached_show_grade(child, name):
+    try:
+        root = _output_root()
+        with _INDEX_LOCK:
+            data = _load_index(root)
+        bucket = (data.get("folders") or {}).get(child or "") or {}
+        files = bucket.get("files") if isinstance(bucket, dict) else {}
+        rec = files.get(name) if isinstance(files, dict) else None
+    except Exception:
+        return ""
+    if not isinstance(rec, dict) or not isinstance(rec.get("tags"), list):
+        return ""
+    return image_show_grade(rec)
+
+
+def _page_grades(pairs):
+    out = {}
+    for child, name in pairs:
+        out[(child or "", name)] = _cached_show_grade(child or "", name)
+    return out
 
 
 def _merge_facet_tags(dst, extra):
@@ -6763,7 +6974,7 @@ def _anchor_found_value(anchor_name, found):
     return bool(found)
 
 
-def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", character="", tag="", sort="newest", heart=0, model="", exact=False, anchor_name="", anchor_sub=""):
+def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", character="", tag="", sort="newest", heart=0, model="", exact=False, anchor_name="", anchor_sub="", grade=""):
     root = _output_root()
     want_keys = artist_key_list(artist)
     want = ",".join(want_keys)
@@ -6774,9 +6985,10 @@ def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", charac
     tag_key = facet_norm(tag)
     sort = _norm_sort(sort)
     heart = _norm_rate_filter(heart)
+    grades = _norm_show_grades(grade)
     model_ids = model_id_list(model)
     rates = img_rate_map()
-    need_index = bool(want_keys or solo or series_key or character_key or tag_key or model_ids)
+    need_index = bool(want_keys or solo or series_key or character_key or tag_key or model_ids or grades)
     data = _load_img_favs()
     rows = []
     for it in data.get("items") or []:
@@ -6812,14 +7024,19 @@ def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", charac
             except Exception:
                 pass
         if need_index:
-            indexed, _stats = ensure_folder_index(child)
-            if not file_matches_filters(indexed.get(name), want_keys, solo, series_key, character_key, tag_key, model_ids, exact):
+            indexed, _stats = ensure_folder_index(child, [name], False)
+            rec = indexed.get(name)
+            if not file_matches_filters(rec, want_keys, solo, series_key, character_key, tag_key, model_ids, exact):
+                continue
+            if grades and image_show_grade(rec) not in grades:
                 continue
         added = int(it.get("added_at") or 0) or int(st.st_mtime)
         rate = int(rates.get(_img_fav_key(name, child), 0) or 0)
         if not _heart_ok(rate, heart):
             continue
         rows.append((added, int(st.st_mtime), int(st.st_size), child, name, rate, orig_ok, copy_sub))
+    if need_index:
+        _flush_index_if_dirty()
     if sort == "oldest":
         rows.sort(key=lambda x: (x[0], x[1], x[4]))
     elif sort == "rating":
@@ -6834,8 +7051,10 @@ def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", charac
     pages = max(1, (total + page_size - 1) // page_size)
     page = max(1, min(int(page or 1), pages))
     start = (page - 1) * page_size
+    chunk = rows[start:start + page_size]
+    grade_map = _page_grades([(row[3], row[4]) for row in chunk])
     items = []
-    for added, mtime, size, child, name, rate, orig_ok, copy_sub in rows[start:start + page_size]:
+    for added, mtime, size, child, name, rate, orig_ok, copy_sub in chunk:
         view_sub = child if orig_ok else (copy_sub or child)
         items.append({
             "filename": name,
@@ -6845,6 +7064,7 @@ def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", charac
             "url": _fav_item_url(name, child, orig_ok, copy_sub),
             "added_at": added,
             "rating": rate,
+            "grade": grade_map.get((child, name), "unknown"),
         })
     fav_out = {
         "ok": True,
@@ -6867,6 +7087,7 @@ def list_img_favs(page=1, page_size=24, artist="", solo=False, series="", charac
         "character": character_key,
         "tag": tag_key,
         "deep": True,
+        "grade": ",".join(grades),
         "anchor_found": _anchor_found_value(anchor_name, anchor_found),
     }
     fav_out.update(_list_extras(IMG_FAV_SUB))
@@ -6926,7 +7147,189 @@ def stamp_img_favs():
     return out
 
 
-def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, series="", character="", tag="", deep=True, sort="newest", heart=0, model="", exact=False, anchor_name="", anchor_sub=""):
+def _ratings_mtime():
+    try:
+        return int(os.path.getmtime(IMG_RATE_FILE))
+    except OSError:
+        return 0
+
+
+_STAMP_MEMO = {}
+
+
+def _grade_list_stamp(sub, deep):
+    key = (sub, bool(deep))
+    now = time.time()
+    hit = _STAMP_MEMO.get(key)
+    if hit and now - hit[0] < 2.0:
+        return hit[1]
+    st = folder_stamp(sub, deep)
+    stamp = (
+        int(st.get("count") or 0),
+        int(st.get("newest_mtime") or 0),
+        str(st.get("newest_name") or ""),
+        _ratings_mtime(),
+    )
+    _STAMP_MEMO[key] = (now, stamp)
+    return stamp
+
+
+def _stamp_from_order(order):
+    newest_m = 0
+    newest_n = ""
+    for name, mtime, _size, _child in order:
+        mt = int(mtime)
+        if mt > newest_m or (mt == newest_m and name > newest_n):
+            newest_m = mt
+            newest_n = name
+    return (len(order), newest_m, newest_n, _ratings_mtime())
+
+
+def _grade_job_key(sub, deep, want, solo, exact, series_key, character_key, tag_key, model_q, grades, heart, sort):
+    return (
+        sub, bool(deep), want, bool(solo), bool(exact), series_key, character_key,
+        tag_key, model_q, tuple(grades), int(heart), sort,
+    )
+
+
+def _new_grade_job(sub, deep, sort, stamp):
+    root = _output_root()
+    order = []
+    for child in iter_output_subs(sub, deep):
+        child_folder = os.path.join(root, child) if child else root
+        _dirs, child_files = _scan_folder_entries(child_folder, child)
+        for name, mtime, size in child_files:
+            order.append((name, float(mtime), int(size), child))
+    if sort == "oldest":
+        order.sort(key=lambda x: (x[1], x[0]))
+    elif sort not in ("rating", "rating_asc"):
+        order.sort(key=lambda x: (-x[1], x[0]))
+    return {
+        "stamp": stamp,
+        "order": order,
+        "cursor": 0,
+        "matched": [],
+        "done": not order,
+        "sort": sort,
+        "flight": None,
+    }
+
+
+def _fill_grade_job(job, need, want_keys, solo, series_key, character_key, tag_key, model_ids, exact, grades, heart):
+    if job.get("done"):
+        return
+    if job.get("sort") in ("rating", "rating_asc"):
+        need = None
+    order = job["order"]
+    i = int(job.get("cursor") or 0)
+    rates = img_rate_map()
+    while i < len(order):
+        if need is not None and len(job["matched"]) >= need:
+            break
+        batch = order[i:i + 64]
+        i += len(batch)
+        by_child = {}
+        for name, mtime, size, child in batch:
+            by_child.setdefault(child, []).append((name, mtime, size))
+        for child, files in by_child.items():
+            pngs = [name for name, _mtime, _size in files if os.path.splitext(name)[1].lower() == ".png"]
+            indexed = {}
+            if pngs:
+                indexed, _stats = ensure_folder_index(child, pngs, False)
+            for name, mtime, size in files:
+                rec = indexed.get(name) if pngs else None
+                if not file_matches_filters(rec, want_keys, solo, series_key, character_key, tag_key, model_ids, exact):
+                    continue
+                if os.path.splitext(name)[1].lower() == ".png":
+                    show = image_show_grade(rec)
+                else:
+                    show = "unknown"
+                if grades and show not in grades:
+                    continue
+                got_rate = int(rates.get(_img_fav_key(name, child), 0) or 0)
+                if not _heart_ok(got_rate, heart):
+                    continue
+                job["matched"].append((name, mtime, size, child, got_rate, show))
+    job["cursor"] = i
+    job["done"] = i >= len(order)
+    if job["done"] and job.get("sort") == "rating":
+        job["matched"].sort(key=lambda x: (-x[4], -x[1], x[0]))
+    elif job["done"] and job.get("sort") == "rating_asc":
+        job["matched"].sort(key=lambda x: (x[4], x[1], x[0]))
+
+
+def _trim_grade_jobs(keep):
+    if len(_GRADE_JOBS) <= 6:
+        return
+    for old in list(_GRADE_JOBS):
+        if old == keep or _GRADE_JOBS[old].get("flight") is not None:
+            continue
+        _GRADE_JOBS.pop(old, None)
+        if len(_GRADE_JOBS) <= 6:
+            return
+
+
+def _grade_filtered_rows(sub, deep, want, want_keys, solo, exact, series_key, character_key, tag_key, model_q, model_ids, grades, heart, sort, page, page_size, anchor_name, anchor_sub):
+    key = _grade_job_key(sub, deep, want, solo, exact, series_key, character_key, tag_key, model_q, grades, heart, sort)
+    page_size = max(1, min(int(page_size or 24), 120))
+    page = max(1, int(page or 1))
+    anchor = bool(_anchor_pair(anchor_name, anchor_sub)[0])
+    need = None if anchor or sort in ("rating", "rating_asc") else page * page_size
+    while True:
+        need_build = False
+        with _GRADE_JOB_LOCK:
+            job = _GRADE_JOBS.get(key)
+        if not job:
+            need_build = True
+        else:
+            stamp = _grade_list_stamp(sub, deep)
+            if job.get("stamp") != stamp:
+                need_build = True
+            else:
+                with _GRADE_JOB_LOCK:
+                    job = _GRADE_JOBS.get(key)
+                    if not job or job.get("stamp") != stamp:
+                        need_build = True
+                    else:
+                        enough = job.get("done") or (need is not None and len(job["matched"]) >= need)
+                        if enough:
+                            rows_all = list(job["matched"])
+                            done = bool(job.get("done"))
+                            break
+                        ev = job.get("flight")
+                        if ev is None:
+                            ev = threading.Event()
+                            job["flight"] = ev
+                            owner = True
+                        else:
+                            owner = False
+        if need_build:
+            built = _new_grade_job(sub, deep, sort, None)
+            stamp = _stamp_from_order(built["order"])
+            built["stamp"] = stamp
+            _STAMP_MEMO[(sub, bool(deep))] = (time.time(), stamp)
+            with _GRADE_JOB_LOCK:
+                job = _GRADE_JOBS.get(key)
+                if not job or job.get("stamp") != stamp:
+                    _GRADE_JOBS[key] = built
+                    _trim_grade_jobs(key)
+            continue
+        if owner:
+            try:
+                _fill_grade_job(job, need, want_keys, solo, series_key, character_key, tag_key, model_ids, exact, grades, heart)
+            finally:
+                _flush_index_if_dirty()
+                with _GRADE_JOB_LOCK:
+                    if job.get("flight") is ev:
+                        job["flight"] = None
+                ev.set()
+        else:
+            ev.wait(300)
+    rows, anchor_found = _slice_rows_from_anchor(rows_all, anchor_name, anchor_sub, 0, 3)
+    return rows, anchor_found, not done
+
+
+def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, series="", character="", tag="", deep=True, sort="newest", heart=0, model="", exact=False, anchor_name="", anchor_sub="", grade=""):
     sort = _norm_sort(sort)
     heart = _norm_rate_filter(heart)
     try:
@@ -6936,7 +7339,7 @@ def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, serie
     model_ids = model_id_list(model)
     model_q = ",".join(model_ids)
     if _is_img_fav_sub(subfolder):
-        return list_img_favs(page, page_size, artist, solo, series, character, tag, sort, heart, model_q, exact, anchor_name, anchor_sub)
+        return list_img_favs(page, page_size, artist, solo, series, character, tag, sort, heart, model_q, exact, anchor_name, anchor_sub, grade)
     root = _output_root()
     sub = _safe_sub(subfolder)
     folder = os.path.join(root, sub) if sub else root
@@ -6948,6 +7351,7 @@ def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, serie
     series_key = facet_norm(series)
     character_key = facet_norm(character)
     tag_key = facet_norm(tag)
+    grades = _norm_show_grades(grade)
     empty = {
         "ok": True, "subfolder": sub, "parent": None, "folders": [], "items": [],
         "page": 1, "pages": 1, "total": 0, "page_size": page_size, "root_name": "output",
@@ -6956,6 +7360,7 @@ def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, serie
         "sort": sort,
         "heart": heart,
         "model": model_q,
+        "grade": ",".join(grades),
         "anchor_found": _anchor_found_value(anchor_name, False),
     }
     empty.update(_list_extras(sub))
@@ -6964,39 +7369,52 @@ def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, serie
     if not _is_inside(root, folder) or not os.path.isdir(folder):
         return empty
     folders, _files = _scan_folder_entries(folder, sub)
-    need_index = bool(want_keys or solo or series_key or character_key or tag_key or model_ids)
-    rates = img_rate_map()
-    rows = []
-    for child in iter_output_subs(sub, deep):
-        indexed = {}
-        if need_index:
-            indexed, _stats = ensure_folder_index(child)
-        child_folder = os.path.join(root, child) if child else root
-        _child_dirs, child_files = _scan_folder_entries(child_folder, child)
-        for name, mtime, size in child_files:
-            if need_index and not file_matches_filters(indexed.get(name), want_keys, solo, series_key, character_key, tag_key, model_ids, exact):
-                continue
-            got_rate = int(rates.get(_img_fav_key(name, child), 0) or 0)
-            if not _heart_ok(got_rate, heart):
-                continue
-            rows.append((name, mtime, size, child, got_rate))
-    if sort == "oldest":
-        rows.sort(key=lambda x: (x[1], x[0]))
-    elif sort == "rating":
-        rows.sort(key=lambda x: (-x[4], -x[1], x[0]))
-    elif sort == "rating_asc":
-        rows.sort(key=lambda x: (x[4], x[1], x[0]))
+    need_index = bool(want_keys or solo or series_key or character_key or tag_key or model_ids or grades)
+    partial = False
+    if need_index:
+        rows, anchor_found, partial = _grade_filtered_rows(
+            sub, deep, want, want_keys, solo, exact, series_key, character_key, tag_key,
+            model_q, model_ids, grades, heart, sort, page, page_size, anchor_name, anchor_sub,
+        )
     else:
-        rows.sort(key=lambda x: (-x[1], x[0]))
-    rows, anchor_found = _slice_rows_from_anchor(rows, anchor_name, anchor_sub, 0, 3)
+        rates = img_rate_map()
+        rows = []
+        for child in iter_output_subs(sub, deep):
+            child_folder = os.path.join(root, child) if child else root
+            _child_dirs, child_files = _scan_folder_entries(child_folder, child)
+            for name, mtime, size in child_files:
+                got_rate = int(rates.get(_img_fav_key(name, child), 0) or 0)
+                if not _heart_ok(got_rate, heart):
+                    continue
+                rows.append((name, mtime, size, child, got_rate))
+        if sort == "oldest":
+            rows.sort(key=lambda x: (x[1], x[0]))
+        elif sort == "rating":
+            rows.sort(key=lambda x: (-x[4], -x[1], x[0]))
+        elif sort == "rating_asc":
+            rows.sort(key=lambda x: (x[4], x[1], x[0]))
+        else:
+            rows.sort(key=lambda x: (-x[1], x[0]))
+        rows, anchor_found = _slice_rows_from_anchor(rows, anchor_name, anchor_sub, 0, 3)
     total = len(rows)
     page_size = max(1, min(int(page_size or 24), 120))
-    pages = max(1, (total + page_size - 1) // page_size)
-    page = max(1, min(int(page or 1), pages))
-    start = (page - 1) * page_size
-    chunk = rows[start:start + page_size]
+    if partial:
+        page = max(1, int(page or 1))
+        pages = page + 1 if total >= page * page_size else max(1, page)
+        start = (page - 1) * page_size
+        chunk = rows[start:start + page_size]
+    else:
+        pages = max(1, (total + page_size - 1) // page_size)
+        page = max(1, min(int(page or 1), pages))
+        start = (page - 1) * page_size
+        chunk = rows[start:start + page_size]
+    grade_map = {}
+    if any(len(row) < 6 for row in chunk):
+        grade_map = _page_grades([(row[3], row[0]) for row in chunk])
     items = []
-    for name, mtime, size, child, rate in chunk:
+    for row in chunk:
+        name, mtime, size, child, rate = row[0], row[1], row[2], row[3], row[4]
+        show = row[5] if len(row) > 5 and row[5] else grade_map.get((child, name), "unknown")
         items.append({
             "filename": name,
             "subfolder": child,
@@ -7004,6 +7422,7 @@ def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, serie
             "size": int(size),
             "url": _view_url(name, child),
             "rating": int(rate or 0),
+            "grade": show,
         })
     parent = None
     if sub:
@@ -7030,6 +7449,8 @@ def list_output(subfolder="", page=1, page_size=24, artist="", solo=False, serie
         "sort": sort,
         "heart": heart,
         "model": model_q,
+        "grade": ",".join(grades),
+        "partial": bool(partial),
         "anchor_found": _anchor_found_value(anchor_name, anchor_found),
     }
     out.update(_list_extras(sub))
@@ -7325,7 +7746,8 @@ def register_routes():
             model = request.query.get("model") or ""
             anchor_name = request.query.get("anchor") or ""
             anchor_sub = request.query.get("anchor_sub") or ""
-            data = await loop.run_in_executor(None, list_output, sub, page, page_size, artist, solo, series, character, tag, deep, sort, heart, model, exact, anchor_name, anchor_sub)
+            grade = request.query.get("grade") or ""
+            data = await loop.run_in_executor(None, list_output, sub, page, page_size, artist, solo, series, character, tag, deep, sort, heart, model, exact, anchor_name, anchor_sub, grade)
             return web.json_response(data)
         except Exception as e:
             return web.json_response({"ok": False, "error": str(e), "items": [], "folders": []}, status=200)
@@ -7864,7 +8286,7 @@ def _run_self_tests():
     anima_m, composer_m, newbie_m = _artist_inputs(["@Foo", "artist:Bar"])
     check("multi anima", anima_m == "@Foo, @Bar", anima_m)
     check("multi composer", "@Foo" in composer_m and "@Bar" in composer_m, composer_m)
-    check("multi newbie", "artist:Foo" in newbie_m and "artist:Bar" in newbie_m, newbie_m)
+    check("multi newbie", newbie_m == "Foo, Bar", newbie_m)
     check("split joined", _artist_tag_list("@Foo, @Bar") == ["@Foo", "@Bar"], str(_artist_tag_list("@Foo, @Bar")))
     check("solo one", file_matches_filters({"artists": ["@foo"]}, "", True))
     check("solo two", not file_matches_filters({"artists": ["@foo", "@bar"]}, "", True))
@@ -7894,6 +8316,14 @@ def _run_self_tests():
     check("tag miss", not file_matches_filters(rec_tag, tag_key="boots"))
     check("tag weight", file_matches_filters(rec_tag, tag_key="(pantyhose:1.2)"))
     check("tag keys", unique_tag_keys_from(["(smile:1.1)", "1girl", "smile"]) == ["smile", "1girl"], str(unique_tag_keys_from(["(smile:1.1)", "1girl", "smile"])))
+    check("grade general", image_show_grade({"tags": ["1girl", "smile", "school_uniform"]}) == "general")
+    check("grade nude", image_show_grade({"tags": ["1girl", "completely_nude"]}) == "questionable")
+    check("grade nipples", image_show_grade({"tags": ["(nipples:1.2)", "smile"]}) == "questionable")
+    check("grade bikini", image_show_grade({"tags": ["1girl", "bikini"]}) == "sensitive")
+    check("grade sex wins", image_show_grade({"tags": ["bikini", "nipples", "penis"]}) == "explicit")
+    check("grade unknown", image_show_grade({"tags": []}) == "unknown")
+    check("grade bra not bracelet", image_show_grade({"tags": ["bracelet", "smile"]}) == "general")
+    check("grades multi", _norm_show_grades("general, questionable") == ["general", "questionable"])
     check("norm original", facet_norm("original") == "original")
     check("norm escaped wrap", facet_norm(r"\(hatsune_miku\)") == "hatsune_miku")
     check("norm paren wrap", facet_norm("(hatsune_miku)") == "hatsune_miku")

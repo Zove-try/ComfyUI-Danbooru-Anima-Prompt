@@ -79,20 +79,44 @@ function patchPtGraphToPrompt() {
                 const removed = new Set();
                 chainIds.forEach(function(id){
                     const nn = nodeMap[id];
-                    if (!nn || !output[id]) return;
+                    const key = String(id);
+                    if (!nn || !output[key]) return;
                     if (_PT_REV_TYPES[nn.type] || _PT_OUR_TYPES[nn.type]) {
-                        delete output[id];
-                        removed.add(id);
+                        delete output[key];
+                        removed.add(key);
                     }
                 });
-                // 3. 清理剩余节点对已删节点的引用
+                // 旁路的标签分类器 / 标签预览不在上游链上，但输入指着已删节点。
+                // 只删输入的话，必填口会报「缺少连线」。输入已经全断的，整节点从提交里拿掉。
                 if (removed.size) {
+                    let grew = true;
+                    while (grew) {
+                        grew = false;
+                        for (const pid in output) {
+                            const nn = nodeMap[pid];
+                            const entry = output[pid];
+                            if (!nn || !_PT_OUR_TYPES[nn.type] || !entry || !entry.inputs) continue;
+                            let dangling = false;
+                            let live = false;
+                            for (const k in entry.inputs) {
+                                const v = entry.inputs[k];
+                                if (!Array.isArray(v) || v.length !== 2) continue;
+                                if (removed.has(String(v[0]))) dangling = true;
+                                else live = true;
+                            }
+                            if (dangling && !live) {
+                                delete output[pid];
+                                removed.add(String(pid));
+                                grew = true;
+                            }
+                        }
+                    }
                     for (const pid in output) {
                         const entry = output[pid];
                         if (!entry || !entry.inputs) continue;
                         for (const k in entry.inputs) {
                             const v = entry.inputs[k];
-                            if (Array.isArray(v) && v.length === 2 && removed.has(v[0])) delete entry.inputs[k];
+                            if (Array.isArray(v) && v.length === 2 && removed.has(String(v[0]))) delete entry.inputs[k];
                         }
                     }
                 }

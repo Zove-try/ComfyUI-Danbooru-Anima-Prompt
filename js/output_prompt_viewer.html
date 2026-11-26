@@ -202,6 +202,7 @@
       padding: 0;
     }
     .pager .pg-info { font-size: 12px; color: var(--mute); white-space: nowrap; margin-left: 4px; }
+    .pg-flow { font-weight: 700; }
     .pager button {
       appearance: none; cursor: pointer;
       background: transparent; color: var(--ink);
@@ -392,6 +393,50 @@
     }
     .filter-rate-btn:hover { background: rgba(255,255,255,.08); }
     .filter-rate-btn.is-on:hover { background: var(--accent); color: var(--accent-ink); }
+    .tile-grade {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      z-index: 6;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.42);
+      background: rgba(20,20,20,.78);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,.35);
+      opacity: 0;
+      transition: opacity .16s ease;
+    }
+    .tile-grade svg { width: 13px; height: 13px; display: block; }
+    .tile:hover .tile-grade { opacity: 1; }
+    .tile-grade.is-general { background: #1f8a4d; }
+    .tile-grade.is-sensitive { background: #c9a227; color: #1c1604; }
+    .tile-grade.is-questionable { background: #e07a1a; }
+    .tile-grade.is-explicit { background: #d64545; }
+    .tile-grade.is-unknown { background: #4d5563; }
+    #filter-grade-row .filter-rate-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    #filter-grade-row .grade-ico {
+      display: inline-flex;
+      width: 14px;
+      height: 14px;
+      color: currentColor;
+    }
+    #filter-grade-row .grade-ico svg { width: 14px; height: 14px; display: block; }
+    #filter-grade-row [data-grade="general"] .grade-ico { color: #3dd68c; }
+    #filter-grade-row [data-grade="sensitive"] .grade-ico { color: #f0d15a; }
+    #filter-grade-row [data-grade="questionable"] .grade-ico { color: #f0a04b; }
+    #filter-grade-row [data-grade="explicit"] .grade-ico { color: #f07178; }
+    #filter-grade-row [data-grade="unknown"] .grade-ico { color: #c5c8d0; }
     .folder-bar {
       display: flex;
       flex-direction: column;
@@ -8700,6 +8745,17 @@
             <button type="button" class="filter-rate-btn" id="filter-rate-sort">高分在前</button>
           </div>
         </div>
+        <div class="filter-section" id="filter-grade-section">
+          <div class="filter-rate-lab" id="filter-grade-lab">出镜分级</div>
+          <div class="filter-rate-row" id="filter-grade-row">
+            <button type="button" class="filter-rate-btn is-on" data-grade="">所有</button>
+            <button type="button" class="filter-rate-btn" data-grade="general">普通</button>
+            <button type="button" class="filter-rate-btn" data-grade="sensitive">敏感</button>
+            <button type="button" class="filter-rate-btn" data-grade="questionable">擦边</button>
+            <button type="button" class="filter-rate-btn" data-grade="explicit">深度</button>
+            <button type="button" class="filter-rate-btn" data-grade="unknown">未识别</button>
+          </div>
+        </div>
       </div>
       <div class="chrome-pager-row">
         <div class="pager-cluster">
@@ -9025,7 +9081,7 @@
       -webkit-backdrop-filter: none !important;
     }
   </style>
-  <script src="output_prompt_viewer.js?v=180"></script>
+  <script src="output_prompt_viewer.js?v=185"></script>
   <style id="opv-kawaii-chip-ink">
     html.opv-skin-kawaii #chips .anima-tag-chip .anima-chip-en,
     html.opv-skin-kawaii #chips .anima-tag-chip .anima-chip-cn,
