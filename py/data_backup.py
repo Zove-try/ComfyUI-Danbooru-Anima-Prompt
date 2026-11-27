@@ -26,6 +26,10 @@ DATA_RELS = [
     "py/user_translations.json",
     "artist_live_thumbs.json",
     "output_image_favorites.json",
+    "output_image_ratings.json",
+    "output_viewer_trash.json",
+    "output_fav_backup.json",
+    "fav_thumb_settings.json",
 ]
 _DATA_SET = set(DATA_RELS)
 _FAV_RELS = {"favorites.json", "gelbooru_favorites.json"}
@@ -226,13 +230,14 @@ def _parse_json_bytes(content):
 _LS_WANT_EXACT = {
     "danbooru_artist_combos", "db_free_mode", "db_ds_model",
     "anima_soft_blur", "anima_cheap_fx", "anima_theme", "anima_theme_custom",
+    "anima_facet_notes", "anima_chip_sortable", "db_tag_fav_sort",
     "db_pt_hidden", "db_av_hidden", "db_pt_chip_mode", "db_av_chip_mode",
     "tp_hide_pinned", "tp_pin_collapsed", "tp_pin_rows", "tp_pin_h", "tp_pin_order",
     "db_sort", "db_exclude_img_tags", "db_preset_eye", "db_preset_size2",
     "db_fav_tag_size", "db_fav_tag_pos", "db_fav_size", "db_fav_zoom", "db_fav_side_zoom",
     "db_pt_sound", "db_pt_sound_type",
 }
-_LS_WANT_PREFIX = ("nb_", "apc_", "anima_popup_", "db_trans_", "gel_", "adex_fav_")
+_LS_WANT_PREFIX = ("nb_", "apc_", "anima_popup_", "anima_opv_", "apick_", "db_trans_", "gel_", "adex_fav_")
 
 
 def _ls_skip_key(k):
@@ -518,6 +523,76 @@ def _merge_custom_tags(local, backup):
     return out
 
 
+def _rate_num(v):
+    try:
+        n = int(v)
+    except Exception:
+        return 0
+    if n < 0:
+        return 0
+    if n > 5:
+        return 5
+    return n
+
+
+def _merge_img_rates(local, backup):
+    if not isinstance(backup, dict):
+        return backup if backup is not None else local
+    if not isinstance(local, dict):
+        return backup
+    out = dict(local)
+    for k, v in backup.items():
+        if k != "ratings":
+            out[k] = v
+    lr = local.get("ratings") if isinstance(local.get("ratings"), dict) else {}
+    br = backup.get("ratings") if isinstance(backup.get("ratings"), dict) else {}
+    merged = dict(lr)
+    for k, v in br.items():
+        merged[k] = max(_rate_num(merged.get(k)), _rate_num(v))
+    out["ratings"] = merged
+    return out
+
+
+def _merge_trash(local, backup):
+    if not isinstance(backup, dict):
+        return backup if backup is not None else local
+    if not isinstance(local, dict):
+        return backup
+    out = dict(local)
+    out.update(backup)
+
+    def items_of(obj):
+        return obj.get("items") if isinstance(obj.get("items"), list) else []
+
+    by = {}
+    order = []
+    for src in (items_of(local), items_of(backup)):
+        for it in src:
+            if not isinstance(it, dict):
+                continue
+            key = str(it.get("trash_rel") or it.get("name") or "")
+            if not key:
+                continue
+            if key not in by:
+                order.append(key)
+            by[key] = it
+    out["items"] = [by[k] for k in order]
+    return out
+
+
+def _merge_fav_backup_cfg(local, backup):
+    if not isinstance(backup, dict):
+        return backup if backup is not None else local
+    if not isinstance(local, dict):
+        return backup
+    out = dict(local)
+    out.update(backup)
+    bdir = str(backup.get("dir") or "").strip()
+    ldir = str(local.get("dir") or "").strip()
+    out["dir"] = bdir or ldir
+    return out
+
+
 def _merge_json(rel, local, backup):
     if local is None:
         return backup
@@ -546,6 +621,12 @@ def _merge_json(rel, local, backup):
         return _merge_custom_tags(local, backup)
     if rel == "output_image_favorites.json":
         return _merge_img_favs(local, backup)
+    if rel == "output_image_ratings.json":
+        return _merge_img_rates(local, backup)
+    if rel == "output_viewer_trash.json":
+        return _merge_trash(local, backup)
+    if rel == "output_fav_backup.json":
+        return _merge_fav_backup_cfg(local, backup)
     if rel == "prompt_model_tags.json":
         return _union_list(
             local if isinstance(local, list) else [],
@@ -583,6 +664,101 @@ def _bad_zip_message(data, declared):
     return "备份 zip 不完整（收到 %d 字节）。请重新拷贝 anima_backup_日期.zip，不要用会改写文件的传输方式。" % n
 
 
+_BACKUP_GROUP_IDS = (
+    "db", "gel", "prompt", "combo", "viewer_fav", "grades", "trash", "library", "ui",
+)
+_GROUP_FILES = {
+    "db": ("favorites.json", "artist_live_thumbs.json"),
+    "gel": ("gelbooru_favorites.json",),
+    "prompt": ("prompt_favorites.json", "prompt_model_tags.json"),
+    "viewer_fav": ("output_image_favorites.json", "output_fav_backup.json"),
+    "grades": ("output_image_ratings.json",),
+    "trash": ("output_viewer_trash.json",),
+    "library": (
+        "character_cards.json",
+        "custom_tags.json",
+        "py/user_tag_mappings.json",
+        "py/user_tag_patterns.json",
+        "py/preset_user_data.json",
+        "py/user_translations.json",
+    ),
+    "ui": ("fav_thumb_settings.json",),
+}
+_GROUP_DIRS = {
+    "db": (("web/thumbs", (".jpg", ".jpeg", ".png")), ("web/live_thumbs", (".jpg", ".jpeg"))),
+    "prompt": (("prompt_thumbs", None),),
+    "combo": (("web/combo_thumbs", (".jpg", ".jpeg")),),
+    "ui": (("popup_bgs", None),),
+}
+_DB_LS_EXACT = {
+    "db_sort", "db_exclude_img_tags", "db_preset_eye", "db_preset_size2", "db_tag_fav_sort",
+}
+_GRADE_LS = {"anima_opv_heart_rate", "anima_opv_rate_fade"}
+_VIEWER_LS = {"anima_opv_flow_bookmarks_v1", "anima_opv_flow_bm_win"}
+
+
+def _backup_skip(body):
+    raw = body.get("skip") if isinstance(body, dict) else None
+    if raw is None:
+        return set()
+    if isinstance(raw, str):
+        raw = [p.strip() for p in raw.split(",") if p.strip()]
+    if not isinstance(raw, (list, tuple, set)):
+        return set()
+    known = set(_BACKUP_GROUP_IDS)
+    return set(x for x in raw if isinstance(x, str) and x in known)
+
+
+def _ls_group(k):
+    if k == "danbooru_artist_combos" or k.startswith("apick_"):
+        return "combo"
+    if k.startswith("nb_") or k.startswith("apc_"):
+        return "prompt"
+    if k.startswith("gel_"):
+        return "gel"
+    if k.startswith("adex_fav_") or k.startswith("db_fav_") or k in _DB_LS_EXACT:
+        return "db"
+    if k in _GRADE_LS:
+        return "grades"
+    if k in _VIEWER_LS:
+        return "viewer_fav"
+    return "ui"
+
+
+def _filter_user_data(skip):
+    if "combo" in skip and "prompt" in skip and "ui" in skip:
+        return None
+    obj = _read_json("user_data.json")
+    if not isinstance(obj, dict):
+        return None
+    out = {}
+    for k, v in obj.items():
+        if k == "danbooru_artist_combos":
+            if "combo" in skip:
+                continue
+        elif str(k).startswith("apc_"):
+            if "prompt" in skip:
+                continue
+        elif "ui" in skip:
+            continue
+        out[k] = v
+    return out or None
+
+
+def _write_backup_dir(zf, rel_dir, exts):
+    root = os.path.join(PLUGIN_DIR, *rel_dir.split("/"))
+    if not os.path.isdir(root):
+        return
+    for name in os.listdir(root):
+        if not name or name.startswith("."):
+            continue
+        if exts is not None and os.path.splitext(name)[1].lower() not in exts:
+            continue
+        fp = os.path.join(root, name)
+        if os.path.isfile(fp):
+            zf.write(fp, rel_dir + "/" + name)
+
+
 def register_routes():
     @PromptServer.instance.routes.post("/danbooru_anima/backup")
     async def backup_data(request):
@@ -591,60 +767,29 @@ def register_routes():
             body = await request.json()
         except Exception:
             body = {}
+        skip = _backup_skip(body)
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            for rel in DATA_RELS:
-                fpath = _dest_path(rel)
-                if fpath and os.path.isfile(fpath):
-                    zf.write(fpath, rel.replace("\\", "/"))
+            for gid, rels in _GROUP_FILES.items():
+                if gid in skip:
+                    continue
+                for rel in rels:
+                    fpath = _dest_path(rel)
+                    if fpath and os.path.isfile(fpath):
+                        zf.write(fpath, rel.replace("\\", "/"))
+            kept_user = None if "combo" in skip and "prompt" in skip and "ui" in skip else _filter_user_data(skip)
+            if kept_user:
+                zf.writestr("user_data.json", json.dumps(kept_user, ensure_ascii=False))
             ls_data = _sanitize_ls(body.get("localStorage", {}))
+            if skip and ls_data:
+                ls_data = dict((k, v) for k, v in ls_data.items() if _ls_group(k) not in skip)
             if ls_data:
                 zf.writestr("_localStorage.json", json.dumps(ls_data, ensure_ascii=False))
-            prompt_thumbs = os.path.join(PLUGIN_DIR, "prompt_thumbs")
-            if os.path.isdir(prompt_thumbs):
-                for f in os.listdir(prompt_thumbs):
-                    if f.startswith("."):
-                        continue
-                    fp = os.path.join(prompt_thumbs, f)
-                    if os.path.isfile(fp):
-                        zf.write(fp, "prompt_thumbs/" + f)
-            if os.path.isdir(BG_DIR):
-                for f in os.listdir(BG_DIR):
-                    if f.startswith("."):
-                        continue
-                    fp = os.path.join(BG_DIR, f)
-                    if os.path.isfile(fp):
-                        zf.write(fp, "popup_bgs/" + f)
-            web_thumbs = os.path.join(PLUGIN_DIR, "web", "thumbs")
-            if os.path.isdir(web_thumbs):
-                for f in os.listdir(web_thumbs):
-                    if f.startswith("."):
-                        continue
-                    ext = os.path.splitext(f)[1].lower()
-                    if ext in (".jpg", ".jpeg", ".png"):
-                        fp = os.path.join(web_thumbs, f)
-                        if os.path.isfile(fp):
-                            zf.write(fp, "web/thumbs/" + f)
-            live_thumbs = os.path.join(PLUGIN_DIR, "web", "live_thumbs")
-            if os.path.isdir(live_thumbs):
-                for f in os.listdir(live_thumbs):
-                    if f.startswith("."):
-                        continue
-                    ext = os.path.splitext(f)[1].lower()
-                    if ext in (".jpg", ".jpeg"):
-                        fp = os.path.join(live_thumbs, f)
-                        if os.path.isfile(fp):
-                            zf.write(fp, "web/live_thumbs/" + f)
-            combo_thumbs = os.path.join(PLUGIN_DIR, "web", "combo_thumbs")
-            if os.path.isdir(combo_thumbs):
-                for f in os.listdir(combo_thumbs):
-                    if f.startswith("."):
-                        continue
-                    ext = os.path.splitext(f)[1].lower()
-                    if ext in (".jpg", ".jpeg"):
-                        fp = os.path.join(combo_thumbs, f)
-                        if os.path.isfile(fp):
-                            zf.write(fp, "web/combo_thumbs/" + f)
+            for gid, dirs in _GROUP_DIRS.items():
+                if gid in skip:
+                    continue
+                for rel_dir, exts in dirs:
+                    _write_backup_dir(zf, rel_dir, exts)
         buf.seek(0)
         return web.Response(
             body=buf.read(),

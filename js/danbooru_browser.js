@@ -3545,7 +3545,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 return (w - 6 * (cols - 1)) / cols;
             };
             const gridContainer = $el("div", {
-                style: { flex: "1 1 auto", overflowY: "auto", padding: "6px", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(150px, 100%), 1fr))", gridAutoRows: "10px", gap: "6px", alignContent: "start", minHeight: "200px", minWidth: "0" }
+                style: { flex: "1 1 0%", overflowY: "auto", padding: "6px", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(150px, 100%), 1fr))", gridAutoRows: "10px", gap: "6px", alignContent: "start", minHeight: "0", minWidth: "0" }
             });
             // ── 无限加载：滚动接近底部自动加载下一页 ──
             // 采用地藏画廊的"前方缓冲张数"机制：ahead = 已加载总张数 - 已看张数 < 40 才加载
@@ -3610,6 +3610,10 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             };
             const _loadMore = () => {
                 if (isLoading) return;
+                // 2.0 里滚动区如果跟着内容一起变高，clientHeight 会超过节点尺寸，这时再加载就会无限向下长
+                const _cap = (node.size && node.size[1]) || 0;
+                const _ch = gridContainer.clientHeight || 0;
+                if (_cap > 80 && _ch > _cap + 48) return;
                 const _total = gridContainer.querySelectorAll(".db-img-card").length;
                 if (_total === 0) return;
                 const _sh = gridContainer.scrollHeight || 1;

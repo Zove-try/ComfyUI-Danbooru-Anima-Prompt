@@ -1256,7 +1256,7 @@ if (typeof window.clampPopup !== "function") {
                 }
 
                 // Grid
-                const gridContainer = $el("div", { style: { flex:1,overflowY:"auto",display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(150px, 1fr))",gridAutoRows:"10px",gap:"6px",padding:"6px",alignContent:"start" } });
+                const gridContainer = $el("div", { style: { flex:"1 1 0%",minHeight:"0",overflowY:"auto",display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(150px, 1fr))",gridAutoRows:"10px",gap:"6px",padding:"6px",alignContent:"start" } });
                 // ── 无限加载：滚动接近底部自动加载下一页（与 D 站浏览器一致） ──
                 const _gelIO = new IntersectionObserver((entries) => {
                     for (const _en of entries) {
@@ -1330,6 +1330,9 @@ if (typeof window.clampPopup !== "function") {
                 };
 
                 const _gelLoadMore = () => {
+                    const _cap = (node.size && node.size[1]) || 0;
+                    const _ch = gridContainer.clientHeight || 0;
+                    if (_cap > 80 && _ch > _cap + 48) return;
                     if (_dumpLeft) {
                         if (_dumpLeft.length) {
                             _results = _results.concat(_dumpLeft.splice(0, 40));

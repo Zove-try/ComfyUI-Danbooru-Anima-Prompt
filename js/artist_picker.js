@@ -421,7 +421,7 @@ function openComboSave(node) {
     document.body.appendChild(mask);
     setTimeout(function () { input.focus(); input.select(); }, 0);
 }
-function openComboRename(node, combo) {
+function openComboRename(node, combo, onDone) {
     var old = document.getElementById("apick-rename-mask");
     if (old) old.remove();
     var mask = document.createElement("div");
@@ -468,7 +468,10 @@ function openComboRename(node, combo) {
             });
             if (window.animaPublishArtistCombos) window.animaPublishArtistCombos(list);
         }
+        node._apComboSig = "";
+        if (typeof node._apRenderCombos === "function") node._apRenderCombos();
         close();
+        if (typeof onDone === "function") onDone();
     }
     cancel.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); close(); });
     ok.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); commit(); });
@@ -491,7 +494,7 @@ function openComboRename(node, combo) {
     document.body.appendChild(mask);
     setTimeout(function () { input.focus(); input.select(); }, 0);
 }
-function openComboDelete(node, combo) {
+function openComboDelete(node, combo, onDone) {
     if (!node || !combo) return;
     var old = document.getElementById("apick-rename-mask");
     if (old) old.remove();
@@ -553,6 +556,7 @@ function openComboDelete(node, combo) {
         node._apComboSig = "";
         if (typeof node._apRenderCombos === "function") node._apRenderCombos();
         close();
+        if (typeof onDone === "function") onDone();
     }
     cancel.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); close(); });
     ok.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); commit(); });
@@ -570,6 +574,303 @@ function openComboDelete(node, combo) {
     mask.appendChild(box);
     document.body.appendChild(mask);
     setTimeout(function () { cancel.focus(); }, 0);
+}
+function openComboManager(node) {
+    if (!node || typeof node._apComboArtists !== "function") return;
+    var old = document.getElementById("apick-manage-mask");
+    if (old) old.remove();
+    var mask = document.createElement("div");
+    mask.id = "apick-manage-mask";
+    mask.className = "apick-manage-mask";
+    var box = document.createElement("div");
+    box.className = "apick-manage";
+    var head = document.createElement("div");
+    head.className = "apick-manage-h";
+    var title = document.createElement("h3");
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "apick-close";
+    closeBtn.textContent = "×";
+    closeBtn.title = T("关闭");
+    var search = document.createElement("input");
+    search.className = "apick-search";
+    search.type = "search";
+    search.placeholder = T("搜索画师串或画师名");
+    var list = document.createElement("div");
+    list.className = "apick-manage-list anima-wheel-root";
+    var hint = document.createElement("div");
+    hint.className = "apick-manage-hint";
+    hint.textContent = T("拖动头像调整画师顺序。拖左边的把手调整画师串顺序。");
+    function close() {
+        hideThumbHover();
+        document.removeEventListener("keydown", onKey, true);
+        if (mask.parentNode) mask.parentNode.removeChild(mask);
+    }
+    function onKey(ev) {
+        if (ev.key !== "Escape") return;
+        if (document.getElementById("apick-rename-mask")) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        close();
+    }
+    function commitManaged() {
+        var list = node._apCombos || [];
+        node._apComboSig = "";
+        if (window.animaPublishArtistCombos) window.animaPublishArtistCombos(list);
+        var p = typeof node._apEnsure === "function" ? node._apEnsure() : null;
+        if (p && p.combo) {
+            var live = null;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i] && list[i].name === p.combo) { live = list[i]; break; }
+            }
+            if (!live) p.combo = "";
+            else {
+                var tags = dedupeTags(live.artists || []);
+                p.selected = tags.slice();
+                p.weights = pickedWeights(tags, live.weights);
+            }
+            node._apStripSig = "";
+            node._apRosterSig = "";
+            if (typeof node._apWrite === "function") node._apWrite(true);
+        }
+        if (typeof node._apRender === "function") node._apRender();
+    }
+    function dropArtist(combo, tag) {
+        var k = keyOf(tag);
+        combo.artists = (combo.artists || []).filter(function (t) { return keyOf(t) !== k; });
+        combo.weights = pickedWeights(combo.artists, combo.weights);
+        if (combo.artists.length) return;
+        var list = node._apCombos || [];
+        var idx = list.indexOf(combo);
+        if (idx >= 0) list.splice(idx, 1);
+        node._apCombos = list;
+    }
+    function forceApply(combo) {
+        var p = node._apEnsure();
+        var tags = dedupeTags(combo.artists || []);
+        tags.forEach(function (t) {
+            var k = keyOf(t);
+            if ((p.roster || []).some(function (x) { return keyOf(x.tag) === k; })) return;
+            if (typeof node._apItem === "function") p.roster.push(node._apItem(t));
+        });
+        p.selected = tags.slice();
+        p.weights = pickedWeights(tags, combo.weights);
+        p.combo = combo.name || "";
+        node._apStripSig = "";
+        node._apRosterSig = "";
+        node._apComboSig = "";
+        if (typeof node._apWrite === "function") node._apWrite(true);
+        if (typeof node._apRender === "function") node._apRender();
+    }
+    function paint() {
+        if (list._apRowSort) {
+            try { list._apRowSort.destroy(); } catch (eSort) {}
+            list._apRowSort = null;
+        }
+        if (list._apFaceSorts) {
+            list._apFaceSorts.forEach(function (s) { try { s.destroy(); } catch (eFace) {} });
+        }
+        list._apFaceSorts = [];
+        var q = String(search.value || "").trim().toLowerCase();
+        var combos = node._apCombos || [];
+        var top = list.scrollTop;
+        list.innerHTML = "";
+        var shown = 0;
+        combos.forEach(function (combo) {
+            var people = node._apComboArtists(combo);
+            var names = people.map(function (p) { return showName(p.tag); }).filter(Boolean);
+            var blob = ((combo.name || "") + " " + names.join(" ")).toLowerCase();
+            if (q && blob.indexOf(q) < 0) return;
+            shown += 1;
+            var row = document.createElement("div");
+            row.className = "apick-manage-row";
+            row._combo = combo;
+            var body = document.createElement("div");
+            body.className = "apick-manage-body";
+            if (!q) {
+                var grip = document.createElement("div");
+                grip.className = "apick-manage-grip";
+                grip.textContent = "⋮⋮";
+                grip.title = T("拖动可调整顺序");
+                body.appendChild(grip);
+            }
+            var coverSrc = comboThumb(combo);
+            if (coverSrc) {
+                var cover = document.createElement("div");
+                cover.className = "apick-manage-cover";
+                var img = document.createElement("img");
+                img.alt = "";
+                img.draggable = false;
+                img.src = coverSrc;
+                img.onerror = function () { if (cover.parentNode) cover.parentNode.removeChild(cover); };
+                cover.appendChild(img);
+                bindThumbHover(cover, coverSrc);
+                body.appendChild(cover);
+            }
+            var main = document.createElement("div");
+            main.className = "apick-manage-main";
+            var headRow = document.createElement("div");
+            headRow.className = "apick-manage-top";
+            var nm = document.createElement("div");
+            nm.className = "apick-manage-name";
+            nm.textContent = combo.name || T("组合");
+            var cnt = document.createElement("span");
+            cnt.className = "apick-manage-cnt";
+            cnt.textContent = String(names.length);
+            cnt.title = T("这个画师串里的画师数量");
+            var actions = document.createElement("div");
+            actions.className = "apick-manage-acts";
+            var use = document.createElement("button");
+            use.type = "button";
+            use.className = "go";
+            use.textContent = T("套用");
+            use.title = T("套用这个画师串");
+            use.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                hideThumbHover();
+                forceApply(combo);
+                close();
+            });
+            var see = document.createElement("button");
+            see.type = "button";
+            see.textContent = T("看成图");
+            see.title = T("看这个组合的成图");
+            see.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                hideThumbHover();
+                openComboInViewer(combo);
+            });
+            var ren = document.createElement("button");
+            ren.type = "button";
+            ren.textContent = T("改名");
+            ren.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                hideThumbHover();
+                openComboRename(node, combo, paint);
+            });
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "danger";
+            del.textContent = T("删除");
+            del.addEventListener("click", function (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                hideThumbHover();
+                openComboDelete(node, combo, paint);
+            });
+            actions.appendChild(use);
+            actions.appendChild(see);
+            actions.appendChild(ren);
+            actions.appendChild(del);
+            headRow.appendChild(nm);
+            headRow.appendChild(cnt);
+            headRow.appendChild(actions);
+            var faces = document.createElement("div");
+            faces.className = "apick-manage-faces";
+            people.forEach(function (person) {
+                var cell = document.createElement("div");
+                cell.className = "apick-manage-person";
+                cell.setAttribute("data-tag", keyOf(person.tag));
+                var face = makeFace(person, { tiny: true });
+                var x = makeX(T("从这个画师串拿走"), function () {
+                    dropArtist(combo, person.tag);
+                    commitManaged();
+                    paint();
+                });
+                var label = document.createElement("div");
+                label.className = "apick-manage-person-name";
+                label.textContent = showName(person.tag);
+                cell.appendChild(face);
+                cell.appendChild(x);
+                cell.appendChild(label);
+                faces.appendChild(cell);
+            });
+            main.appendChild(headRow);
+            if (faces.childNodes.length) main.appendChild(faces);
+            body.appendChild(main);
+            row.appendChild(body);
+            list.appendChild(row);
+            if (window.Sortable && people.length > 1) {
+                list._apFaceSorts.push(window.Sortable.create(faces, {
+                    animation: 140,
+                    draggable: ".apick-manage-person",
+                    filter: ".apick-x",
+                    preventOnFilter: true,
+                    forceFallback: true,
+                    fallbackOnBody: true,
+                    fallbackTolerance: 4,
+                    fallbackClass: "apick-manage-fallback",
+                    onEnd: function (evt) {
+                        if (!evt || evt.oldIndex === evt.newIndex) return;
+                        var order = [];
+                        var cells = faces.querySelectorAll(".apick-manage-person");
+                        for (var i = 0; i < cells.length; i++) order.push(cells[i].getAttribute("data-tag"));
+                        var map = {};
+                        (combo.artists || []).forEach(function (t) { map[keyOf(t)] = t; });
+                        combo.artists = order.map(function (k) { return map[k]; }).filter(Boolean);
+                        combo.weights = pickedWeights(combo.artists, combo.weights);
+                        commitManaged();
+                        paint();
+                    }
+                }));
+            }
+        });
+        if (!shown) {
+            var empty = document.createElement("div");
+            empty.className = "apick-empty";
+            empty.textContent = combos.length ? T("没有匹配的画师串") : T("还没有保存的画师串");
+            list.appendChild(empty);
+        }
+        title.textContent = T("管理画师串") + " · " + combos.length;
+        if (!q && window.Sortable && shown > 1) {
+            list._apRowSort = window.Sortable.create(list, {
+                animation: 140,
+                draggable: ".apick-manage-row",
+                handle: ".apick-manage-grip",
+                forceFallback: true,
+                fallbackOnBody: true,
+                fallbackTolerance: 4,
+                fallbackClass: "apick-manage-fallback",
+                onEnd: function (evt) {
+                    if (!evt || evt.oldIndex === evt.newIndex) return;
+                    var rows = list.querySelectorAll(".apick-manage-row");
+                    var next = [];
+                    for (var i = 0; i < rows.length; i++) if (rows[i]._combo) next.push(rows[i]._combo);
+                    node._apCombos = next;
+                    commitManaged();
+                    paint();
+                }
+            });
+        }
+        list.scrollTop = top;
+        if (!window.Sortable && (mask._apSortTries || 0) < 8) {
+            ensureSortable();
+            mask._apSortTries = (mask._apSortTries || 0) + 1;
+            setTimeout(function () { if (mask.isConnected) paint(); }, 200);
+        }
+    }
+    closeBtn.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); close(); });
+    search.addEventListener("input", paint);
+    mask.addEventListener("mousedown", function (ev) {
+        ev.stopPropagation();
+        if (ev.target === mask) close();
+    });
+    box.addEventListener("mousedown", function (ev) { ev.stopPropagation(); });
+    document.addEventListener("keydown", onKey, true);
+    head.appendChild(title);
+    head.appendChild(closeBtn);
+    box.appendChild(head);
+    box.appendChild(search);
+    box.appendChild(hint);
+    box.appendChild(list);
+    mask.appendChild(box);
+    document.body.appendChild(mask);
+    ensureSortable();
+    paint();
+    setTimeout(function () { search.focus(); }, 0);
 }
 function bindArtistMenu(el, tag, extra) {
     if (!el) return;
@@ -702,14 +1003,14 @@ var APICK_ICO_EYE = "<svg viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"M1.4 8s2
 var APICK_ICO_EYE_OFF = "<svg viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"M2.2 8.2c1.5-2.4 3.4-3.6 5.8-3.6 1.3 0 2.5.4 3.6 1.1\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M13.8 7.6c.3.5.4.8.4 1.1 0 0-2.2 3.6-6.2 3.6-1.2 0-2.3-.3-3.3-.9\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M3.1 13.1 12.9 3.3\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>";
 
 function injectStyles() {
-    ["apick-styles-v1", "apick-styles-v2", "apick-styles-v3", "apick-styles-v4", "apick-styles-v5", "apick-styles-v6", "apick-styles-v7", "apick-styles-v8", "apick-styles-v9", "apick-styles-v10", "apick-styles-v11", "apick-styles-v12", "apick-styles-v13", "apick-styles-v14", "apick-styles-v15", "apick-styles-v16", "apick-styles-v17", "apick-styles-v18", "apick-styles-v19", "apick-styles-v20", "apick-styles-v21", "apick-styles-v22"].forEach(function (id) {
+    ["apick-styles-v1", "apick-styles-v2", "apick-styles-v3", "apick-styles-v4", "apick-styles-v5", "apick-styles-v6", "apick-styles-v7", "apick-styles-v8", "apick-styles-v9", "apick-styles-v10", "apick-styles-v11", "apick-styles-v12", "apick-styles-v13", "apick-styles-v14", "apick-styles-v15", "apick-styles-v16", "apick-styles-v17", "apick-styles-v18", "apick-styles-v19", "apick-styles-v20", "apick-styles-v21", "apick-styles-v22", "apick-styles-v23"].forEach(function (id) {
         var old = document.getElementById(id);
-        if (old && old.dataset.rev !== "22") old.remove();
+        if (old && old.dataset.rev !== "23") old.remove();
     });
-    if (document.getElementById("apick-styles-v22")) return;
+    if (document.getElementById("apick-styles-v23")) return;
     var s = document.createElement("style");
-    s.id = "apick-styles-v22";
-    s.dataset.rev = "22";
+    s.id = "apick-styles-v23";
+    s.dataset.rev = "23";
     s.textContent = [
         ".apick-host{overflow:hidden!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;}",
         ".apick-wrap{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;overflow:hidden;box-sizing:border-box;position:relative;",
@@ -746,20 +1047,24 @@ function injectStyles() {
         ".apick-clear{order:3;flex:0 0 auto;border:0;border-radius:6px;background:transparent;color:rgba(255,255,255,.62);font:inherit;font-size:11px;font-weight:650;letter-spacing:.04em;padding:2px 6px;cursor:pointer;}",
         ".apick-clear:hover{color:#fff;background:rgba(var(--anima-accent-rgb),.4);}",
         ".apick-clear[hidden]{display:none;}",
-        ".apick-combo-eye{order:2;flex:0 0 22px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:6px;padding:0;background:transparent;color:rgba(255,255,255,.82);cursor:pointer;position:relative;z-index:2;opacity:1;pointer-events:auto;}",
+        ".apick-combo-manage{order:2;flex:0 0 auto;border:0;border-radius:6px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:11px;font-weight:650;letter-spacing:.04em;padding:2px 8px;cursor:pointer;}",
+        ".apick-combo-manage:hover{background:rgba(var(--anima-accent-rgb),.55);}",
+        ".apick-combo-manage[hidden]{display:none;}",
+        ".apick-combo-eye{order:3;flex:0 0 22px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:6px;padding:0;background:transparent;color:rgba(255,255,255,.82);cursor:pointer;position:relative;z-index:2;opacity:1;pointer-events:auto;}",
         ".apick-combo-eye svg{width:15px;height:15px;display:block;pointer-events:none;}",
         ".apick-combo-eye:hover{color:#fff;background:rgba(var(--anima-accent-rgb),.4);}",
         ".apick-combo-eye.is-off{color:rgba(255,255,255,.42);}",
-        ".apick-label.is-fold .apick-fold{order:3;}",
+        ".apick-label.is-fold .apick-fold{order:4;}",
         ".apick-combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:8px;max-height:200px;min-width:0;max-width:calc(100% - 16px);margin:0 8px;overflow-x:hidden;overflow-y:auto;padding:6px;flex-shrink:0;border-radius:10px;background:rgba(0,0,0,.2);scrollbar-width:thin;scrollbar-color:rgba(var(--anima-accent-rgb),.6) transparent;}",
         ".apick-combos.is-faces-off{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:148px;}",
-        ".apick-combo{width:auto;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);border-radius:10px;padding:6px;cursor:pointer;color:#eee;text-align:left;font:inherit;}",
+        ".apick-combo{width:auto;min-width:0;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);border-radius:10px;padding:6px;cursor:grab;color:#eee;text-align:left;font:inherit;}",
+        ".apick-combo:active{cursor:grabbing;}",
         ".apick-combo:hover{border-color:rgba(var(--anima-accent-rgb),.45);background:rgba(255,255,255,.05);}",
         ".apick-combo.on{border-color:rgba(var(--anima-accent-rgb),.85);box-shadow:0 0 0 1px rgba(var(--anima-accent-rgb),.35);}",
         ".apick-combo-pics{display:flex;gap:6px;height:auto;min-height:78px;min-width:0;align-items:stretch;}",
-        ".apick-combos.is-faces-off .apick-combo-pics{height:72px;min-height:72px;}",
-        ".apick-cover{position:relative;flex:1 1 auto;min-width:72px;min-height:78px;align-self:stretch;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.34);box-shadow:0 0 0 1px rgba(255,255,255,.28),0 6px 14px rgba(0,0,0,.28);}",
-        ".apick-cover .apick-thumb{position:absolute;inset:0;object-fit:contain;background:rgba(0,0,0,.34);}",
+        ".apick-combos.is-faces-off .apick-combo-pics{height:72px;min-height:72px;}.apick-combos.is-faces-off .apick-cover{height:72px;min-height:72px;}",
+        ".apick-cover{position:relative;flex:1 1 auto;min-width:72px;height:78px;min-height:78px;align-self:stretch;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.34);box-shadow:0 0 0 1px rgba(255,255,255,.28),0 6px 14px rgba(0,0,0,.28);}",
+        ".apick-cover .apick-thumb{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:rgba(0,0,0,.34);}",
         ".apick-combo-pics>.apick-ph{flex:1;min-height:78px;border-radius:8px;}",
         ".apick-faces{flex:0 0 auto;width:auto;height:auto;display:grid;grid-template-columns:repeat(2,28px);grid-auto-rows:28px;gap:3px;align-content:start;}",
         ".apick-faces>.apick-face{width:28px;height:28px;min-width:0;min-height:0;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.06);}",
@@ -825,7 +1130,7 @@ function injectStyles() {
         ".apick-panel .apick-grid{padding:0;}",
         ".apick-close{border:0;background:transparent;color:rgba(255,255,255,.55);font-size:18px;cursor:pointer;line-height:1;padding:2px 4px;}",
         ".apick-close:hover{color:#fff;}",
-        ".apick-hover{display:none;position:fixed;z-index:100010;pointer-events:none;width:280px;height:280px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 36px rgba(0,0,0,.55);background:rgba(12,12,16,.94);}",
+        ".apick-hover{display:none;position:fixed;z-index:100040;pointer-events:none;width:280px;height:280px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 36px rgba(0,0,0,.55);background:rgba(12,12,16,.94);}",
         ".apick-hover img{width:100%;height:100%;object-fit:contain;display:block;background:rgba(0,0,0,.35);}",
         ".apick-menu{position:fixed;z-index:100020;min-width:196px;padding:4px;border-radius:8px;background:rgba(var(--anima-bg-deep-rgb), .96);border:1px solid rgba(var(--anima-accent-rgb),.45);box-shadow:0 10px 28px rgba(0,0,0,.45);}",
         ".apick-menu-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-radius:6px;background:transparent;color:#f3f3f3;font:inherit;font-size:12px;line-height:1.35;padding:7px 10px;cursor:pointer;}",
@@ -851,7 +1156,38 @@ function injectStyles() {
         ".apick-combo{position:relative;}",
         ".apick-combo-x{position:absolute;top:4px;right:4px;z-index:4;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:13px;line-height:18px;text-align:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease;}",
         ".apick-combo:hover .apick-combo-x{opacity:1;pointer-events:auto;}",
-        ".apick-combo-x:hover{background:rgba(180,40,60,.9);}"
+        ".apick-combo-x:hover{background:rgba(180,40,60,.9);}",
+        ".apick-manage-mask{position:fixed;inset:0;z-index:100025;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;}",
+        ".apick-manage{width:min(760px,calc(100vw - 24px));max-height:min(78vh,760px);display:flex;flex-direction:column;gap:8px;padding:14px;box-sizing:border-box;border-radius:14px;background:linear-gradient(180deg,var(--anima-well) 0%,var(--anima-bg-deep) 80%);border:1px solid rgba(var(--anima-accent-rgb),.42);box-shadow:0 22px 56px rgba(0,0,0,.5);}",
+        ".apick-manage-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}",
+        ".apick-manage-h h3{margin:0;font-size:14px;font-weight:700;color:#fff;}",
+        ".apick-manage-list{flex:1 1 auto;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:rgba(var(--anima-accent-rgb),.6) transparent;}",
+        ".apick-manage-row{border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px;background:rgba(255,255,255,.04);}",
+        ".apick-manage-top{display:flex;align-items:center;gap:8px;min-width:0;}",
+        ".apick-manage-name{flex:1;min-width:0;font-size:13px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+        ".apick-manage-cnt{flex:0 0 auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:rgba(var(--anima-accent-rgb),.35);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:750;color:#fff;}",
+        ".apick-manage-acts{display:flex;gap:6px;flex:0 0 auto;}",
+        ".apick-manage-acts button{border:0;border-radius:6px;padding:4px 8px;font:inherit;font-size:11px;font-weight:650;cursor:pointer;background:rgba(255,255,255,.1);color:#fff;}",
+        ".apick-manage-acts button:hover{background:rgba(var(--anima-accent-rgb),.55);}",
+        ".apick-manage-acts .danger{background:rgba(180,40,60,.88);}",
+        ".apick-manage-acts .danger:hover{background:rgba(180,40,60,1);}",
+        ".apick-manage-hint{color:rgba(255,255,255,.46);font-size:11px;line-height:1.4;}",
+        ".apick-manage-acts .go{background:rgba(var(--anima-accent-rgb),.72);}",
+        ".apick-manage-body{display:flex;align-items:flex-start;gap:8px;min-width:0;}",
+        ".apick-manage-grip{flex:0 0 16px;align-self:center;cursor:grab;color:rgba(255,255,255,.42);font-size:16px;line-height:1;user-select:none;letter-spacing:-2px;}",
+        ".apick-manage-grip:active{cursor:grabbing;}",
+        ".apick-manage-cover{position:relative;flex:0 0 84px;width:84px;height:84px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.34);box-shadow:0 0 0 1px rgba(255,255,255,.22);}",
+        ".apick-manage-cover img{width:100%;height:100%;object-fit:contain;display:block;background:rgba(0,0,0,.34);pointer-events:none;}",
+        ".apick-manage-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}",
+        ".apick-manage-faces{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}",
+        ".apick-manage-person{position:relative;width:68px;flex:0 0 68px;text-align:center;cursor:grab;user-select:none;}",
+        ".apick-manage-person:active{cursor:grabbing;}",
+        ".apick-manage-person .apick-face{width:68px;height:68px;aspect-ratio:auto;border-radius:8px;}",
+        ".apick-manage-person-name{margin-top:3px;font-size:10px;line-height:1.25;color:rgba(255,255,255,.78);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;word-break:break-word;}",
+        ".apick-manage-person .apick-x{opacity:0;}",
+        ".apick-manage-person:hover .apick-x{opacity:1;pointer-events:auto;}",
+        ".apick-manage-fallback{z-index:100050;}",
+        ".apick-manage-who{margin-top:6px;font-size:11px;line-height:1.45;color:rgba(255,255,255,.72);word-break:break-word;}"
     ].join("");
     document.head.appendChild(s);
 }
@@ -1774,7 +2110,22 @@ app.registerExtension({
                 self._apToggleComboFaces();
             });
             eye.addEventListener("keydown", function (e) { e.stopPropagation(); });
+            var manage = document.createElement("button");
+            manage.type = "button";
+            manage.className = "apick-combo-manage";
+            manage.textContent = T("管理");
+            manage.title = T("管理已保存的画师串");
+            manage.hidden = true;
+            manage.addEventListener("mousedown", function (e) { e.stopPropagation(); });
+            manage.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                openComboManager(self);
+            });
+            manage.addEventListener("keydown", function (e) { e.stopPropagation(); });
+            comboLabel.appendChild(manage);
             comboLabel.appendChild(eye);
+            this._apManageBtn = manage;
             comboLabel.appendChild(chev);
             comboLabel.addEventListener("click", function () { self._apToggleCombos(); });
             comboLabel.addEventListener("keydown", function (e) {
@@ -1873,6 +2224,9 @@ app.registerExtension({
             if (!wrap) return;
             var slot = this._apWdg && this._apWdg.computedHeight;
             var nh = (slot > 40) ? Math.max(40, Math.floor(slot - 8)) : 0;
+            var vue = wrap.closest && wrap.closest(".lg-node");
+            var body = (this.size && this.size[1] > 80) ? this.size[1] : 0;
+            if (vue && body && (!nh || nh > body - 4)) nh = Math.max(40, Math.floor(body - 8));
             wrap.style.width = "100%";
             wrap.style.maxWidth = "100%";
             wrap.style.minWidth = "0";
@@ -2099,6 +2453,7 @@ app.registerExtension({
             var shut = !!this._apComboShut;
             label.style.display = show ? "" : "none";
             label.classList.toggle("is-shut", shut);
+            if (this._apManageBtn) this._apManageBtn.hidden = !show;
             label.title = shut ? T("展开组合") : T("折叠组合");
             row.style.display = (show && !shut) ? "" : "none";
             row.classList.toggle("is-faces-off", !!this._apComboFacesOff);
@@ -2111,6 +2466,10 @@ app.registerExtension({
             }).join("\n");
             var self = this;
             if (this._apComboSig !== sig) {
+                if (row._apComboSort) {
+                    try { row._apComboSort.destroy(); } catch (eSort) {}
+                    row._apComboSort = null;
+                }
                 var top = row.scrollTop;
                 this._apComboSig = sig;
                 row.innerHTML = "";
@@ -2118,6 +2477,7 @@ app.registerExtension({
                     var b = document.createElement("button");
                     b.type = "button";
                     b.className = "apick-combo";
+                    b._combo = combo;
                     var pics = document.createElement("div");
                     pics.className = "apick-combo-pics";
                     var coverSrc = comboThumb(combo);
@@ -2183,10 +2543,13 @@ app.registerExtension({
                     });
                     b.appendChild(del);
                     var who = people.map(function (p) { return showName(p.tag); }).filter(Boolean);
-                    b.title = who.length ? ((combo.name || "") + " · " + who.join(" · ")) : (combo.name || "");
+                    b.title = (who.length ? ((combo.name || "") + " · " + who.join(" · ")) : (combo.name || "")) + " · " + T("拖动可调整顺序");
                     b.appendChild(pics);
                     b.appendChild(foot);
-                    b.addEventListener("click", function () { self._apApplyCombo(combo); });
+                    b.addEventListener("click", function () {
+                        if (self._apComboDragAt && Date.now() - self._apComboDragAt < 500) return;
+                        self._apApplyCombo(combo);
+                    });
                     b.addEventListener("contextmenu", function (ev) {
                         if (ev.target && ev.target.closest && ev.target.closest(".apick-face")) return;
                         ev.preventDefault();
@@ -2198,7 +2561,52 @@ app.registerExtension({
                 });
                 row.scrollTop = top;
             }
+            this._apBindComboSort();
             this._apMarkCombos();
+        };
+
+        nodeType.prototype._apBindComboSort = function () {
+            var row = this._apCombosEl;
+            if (!row || row._apComboSort) return;
+            if ((this._apCombos || []).length < 2) return;
+            ensureSortable();
+            var self = this;
+            function go(tries) {
+                if (!self._apCombosEl || self._apCombosEl !== row) return;
+                if ((self._apCombos || []).length < 2) return;
+                if (!window.Sortable) {
+                    if (tries < 20) setTimeout(function () { go(tries + 1); }, 200);
+                    return;
+                }
+                if (row._apComboSort) return;
+                row._apComboSort = window.Sortable.create(row, {
+                    animation: 140,
+                    draggable: ".apick-combo",
+                    filter: ".apick-combo-x, .apick-combo-see, .apick-face",
+                    preventOnFilter: true,
+                    forceFallback: true,
+                    fallbackOnBody: true,
+                    fallbackTolerance: 5,
+                    ghostClass: "apick-ghost",
+                    chosenClass: "apick-chosen",
+                    onEnd: function (evt) {
+                        var moved = !!(evt && evt.oldIndex !== evt.newIndex);
+                        if (!moved) return;
+                        self._apComboDragAt = Date.now();
+                        var buttons = row.querySelectorAll(".apick-combo");
+                        var next = [];
+                        for (var i = 0; i < buttons.length; i++) {
+                            if (buttons[i]._combo) next.push(buttons[i]._combo);
+                        }
+                        if (next.length !== (self._apCombos || []).length) return;
+                        self._apCombos = next;
+                        setTimeout(function () {
+                            if (window.animaPublishArtistCombos) window.animaPublishArtistCombos(self._apCombos || next);
+                        }, 0);
+                    }
+                });
+            }
+            go(0);
         };
 
         nodeType.prototype._apMarkCombos = function () {

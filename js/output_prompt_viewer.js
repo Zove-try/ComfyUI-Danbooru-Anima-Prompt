@@ -8814,7 +8814,7 @@
         if (btn) {
             btn.hidden = state.artistPage !== "combos";
             btn.classList.toggle("is-on", on);
-            btn.title = on ? T("只显示画师串缩略图") : T("同时显示画师串里的画师头像");
+            btn.title = on ? T("只显示画师串缩略图") : T("显示这个画师串里的每个画师");
         }
         if (sw) sw.textContent = on ? T("开") : T("关");
     }
@@ -8965,8 +8965,9 @@
             b.type = "button";
             b.className = "opv-art-card is-combo";
             if (comboFilterOn(combo)) b.classList.add("is-on");
-            var members = names.map(artistDisplayName).join(" + ");
+            var members = names.map(artistDisplayName).join(" · ");
             var title = String(combo.name || "").trim() || members;
+            b.title = members ? (title + " · " + members) : title;
             var pics = el("div");
             pics.className = "combo-pics";
             var cover = comboCoverSrc(combo);
@@ -8989,35 +8990,46 @@
                 var faces = el("div");
                 faces.className = "combo-faces";
                 names.forEach(function (name) {
-                    var faceSrc = artistFaceSrc(name, "tiny");
-                    if (!faceSrc) return;
+                    var shown = artistDisplayName(name) || name;
                     var face = el("div");
                     face.className = "combo-face";
-                    var fimg = document.createElement("img");
-                    fimg.alt = "";
-                    fimg.draggable = false;
-                    fimg.decoding = "async";
-                    fimg.src = faceSrc;
-                    fimg.onerror = function () {
-                        if (face.parentNode) face.parentNode.removeChild(face);
-                    };
-                    face.appendChild(fimg);
-                    bindComboPeek(face, artistFaceSrc(name, "mid") || faceSrc, artistDisplayName(name));
+                    face.title = shown;
+                    var faceSrc = artistFaceSrc(name, "tiny");
+                    if (faceSrc) {
+                        var fimg = document.createElement("img");
+                        fimg.alt = "";
+                        fimg.draggable = false;
+                        fimg.decoding = "async";
+                        fimg.src = faceSrc;
+                        fimg.onerror = function () {
+                            face.classList.add("is-ph");
+                            face.textContent = shown.charAt(0) || "?";
+                        };
+                        face.appendChild(fimg);
+                        bindComboPeek(face, artistFaceSrc(name, "mid") || faceSrc, shown);
+                    } else {
+                        face.classList.add("is-ph");
+                        face.textContent = shown.charAt(0) || "?";
+                    }
                     faces.appendChild(face);
                 });
                 if (faces.childNodes.length) pics.appendChild(faces);
             }
-            if (pics.childNodes.length) b.appendChild(pics);
+            if (!pics.childNodes.length) {
+                var ph = el("div", "", (title || "?").charAt(0));
+                ph.className = "pic combo-cover combo-face is-ph";
+                pics.appendChild(ph);
+            }
+            b.appendChild(pics);
             var text = el("span");
             text.className = "combo-txt";
             var nm = el("span", "", title);
             nm.className = "nm";
+            var cnt = el("span", "", String(names.length));
+            cnt.className = "combo-n";
+            cnt.title = members || title;
             text.appendChild(nm);
-            if (members && members !== title) {
-                var sub = el("span", "", members);
-                sub.className = "sub";
-                text.appendChild(sub);
-            }
+            text.appendChild(cnt);
             b.appendChild(text);
             b.onclick = function () {
                 if (comboFilterOn(combo)) return;

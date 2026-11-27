@@ -464,18 +464,24 @@
     }
 
     function injectChromeStyle() {
-        var _oldPorts = document.getElementById("anima-ports-chrome-style");
-        if (_oldPorts) _oldPorts.remove();
-        if (document.getElementById("anima-ports-chrome-style-v2")) return;
+        var oldIds = ["anima-ports-chrome-style", "anima-ports-chrome-style-v2", "anima-ports-chrome-style-v3"];
+        for (var i = 0; i < oldIds.length; i++) {
+            var old = document.getElementById(oldIds[i]);
+            if (old) old.remove();
+        }
+        if (document.getElementById("anima-ports-chrome-style-v4")) return;
         var st = document.createElement("style");
-        st.id = "anima-ports-chrome-style-v2";
+        st.id = "anima-ports-chrome-style-v4";
         st.textContent =
             ".anima-ports-chrome{display:flex;align-items:center;justify-content:space-between;height:22px;min-height:22px;flex:0 0 22px;padding:0 10px 0 12px;box-sizing:border-box;background:linear-gradient(180deg,rgba(var(--anima-bg-rgb),.5),rgba(var(--anima-well-deepest-rgb),.12));border-bottom:1px solid rgba(var(--anima-accent-rgb),.16);box-shadow:inset 0 1px 0 rgba(var(--anima-accent-soft-rgb),.07);user-select:none;pointer-events:auto;}"
             + ".anima-ports-chrome-kicker{font-size:10px;letter-spacing:.32em;color:var(--anima-title);line-height:1;}"
             + ".anima-ports-chrome-btn{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:6px;height:16px;padding:0;margin:0;border:0;border-bottom:1px solid transparent;border-radius:0;background:transparent;color:var(--anima-mute-dim);font-size:11px;line-height:1;cursor:pointer;box-shadow:none;font-family:inherit;}"
             + ".anima-ports-chrome-btn:hover,.danbooru-anima-browser button.anima-ports-chrome-btn:hover,.gel-browser-root button.anima-ports-chrome-btn:hover{filter:none!important;transform:none!important;color:var(--anima-mute)!important;background:transparent!important;box-shadow:none!important;border-bottom-color:rgba(var(--anima-accent-soft-rgb),.5);}"
             + ".anima-ports-chrome-chev{font-size:9px;color:var(--anima-dot-off);transform:translateY(-0.5px);}"
-            + ".anima-ports-chrome.is-collapsed .anima-ports-chrome-btn,.anima-ports-chrome.is-collapsed .anima-ports-chrome-chev{color:var(--anima-accent-soft);}";
+            + ".anima-ports-chrome.is-collapsed .anima-ports-chrome-btn,.anima-ports-chrome.is-collapsed .anima-ports-chrome-chev{color:var(--anima-accent-soft);}"
+            // 2.0 把每个输出口画成一行。收起时把第一行以外的出口叠回去，标题和界面之间的空白才会消失。
+            + ".lg-node:has(.anima-ports-chrome.is-collapsed) .ml-auto.flex-col:has(.lg-slot--output){position:relative;}"
+            + ".lg-node:has(.anima-ports-chrome.is-collapsed) .ml-auto.flex-col:has(.lg-slot--output) > :not(:first-child){position:absolute;top:0;right:0;width:100%;height:1.25rem;min-height:0;margin:0;padding:0;overflow:hidden;opacity:0;pointer-events:none;}";
         document.head.appendChild(st);
     }
 

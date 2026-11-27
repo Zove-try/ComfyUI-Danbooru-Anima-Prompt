@@ -443,13 +443,13 @@ app.registerExtension({
                 function _animaLsWantKey(k) {
                     if (_animaLsSkipKey(k)) return false;
                     if (k === "danbooru_artist_combos" || k === "db_free_mode" || k === "db_ds_model") return true;
-                    if (k === "anima_soft_blur" || k === "anima_cheap_fx" || k === "anima_theme" || k === "anima_theme_custom" || k === "anima_opv_skin" || k === "anima_opv_rate_fade" || k === "anima_opv_heart_rate") return true;
+                    if (k === "anima_soft_blur" || k === "anima_cheap_fx" || k === "anima_theme" || k === "anima_theme_custom" || k === "anima_facet_notes" || k === "anima_chip_sortable" || k === "db_tag_fav_sort") return true;
                     if (k === "db_pt_hidden" || k === "db_av_hidden" || k === "db_pt_chip_mode" || k === "db_av_chip_mode") return true;
                     if (k === "tp_hide_pinned" || k === "tp_pin_collapsed" || k === "tp_pin_rows" || k === "tp_pin_h" || k === "tp_pin_order") return true;
                     if (k === "db_sort" || k === "db_exclude_img_tags" || k === "db_preset_eye" || k === "db_preset_size2") return true;
                     if (k === "db_fav_tag_size" || k === "db_fav_tag_pos" || k === "db_fav_size" || k === "db_fav_zoom" || k === "db_fav_side_zoom") return true;
                     if (k === "db_pt_sound" || k === "db_pt_sound_type") return true;
-                    if (k.indexOf("nb_") === 0 || k.indexOf("apc_") === 0 || k.indexOf("anima_popup_") === 0) return true;
+                    if (k.indexOf("nb_") === 0 || k.indexOf("apc_") === 0 || k.indexOf("anima_popup_") === 0 || k.indexOf("anima_opv_") === 0 || k.indexOf("apick_") === 0) return true;
                     if (k.indexOf("db_trans_") === 0 || k.indexOf("gel_") === 0 || k.indexOf("adex_fav_") === 0) return true;
                     return false;
                 }
@@ -508,6 +508,75 @@ app.registerExtension({
                     }
                 }
 
+                var _BK_GROUPS = [
+                    ["db", "D站收藏"],
+                    ["gel", "G站收藏"],
+                    ["prompt", "提示词收藏夹"],
+                    ["combo", "画师串"],
+                    ["viewer_fav", "查看器收藏"],
+                    ["grades", "查看器分级"],
+                    ["trash", "查看器回收站"],
+                    ["library", "角色卡、标签和译文"],
+                    ["ui", "界面设置和弹窗背景"]
+                ];
+                var _BK_SKIP_KEY = "anima_backup_skip";
+                function _bkReadSkip() {
+                    try {
+                        var a = JSON.parse(localStorage.getItem(_BK_SKIP_KEY) || "[]");
+                        return Array.isArray(a) ? a : [];
+                    } catch (eBk) { return []; }
+                }
+                function _bkWriteSkip(ids) {
+                    try { localStorage.setItem(_BK_SKIP_KEY, JSON.stringify(ids)); } catch (eBk2) {}
+                }
+                function _bkCurrentSkip() {
+                    var off = [];
+                    for (var i = 0; i < _bkBoxes.length; i++) {
+                        if (!_bkBoxes[i].cb.checked) off.push(_bkBoxes[i].id);
+                    }
+                    return off;
+                }
+                var _bkBoxes = [];
+                var bkBody = document.createElement("div");
+                bkBody.style.cssText = "flex-direction:column;gap:8px;padding:2px 4px 4px;";
+                var bkTop = document.createElement("div");
+                bkTop.style.cssText = "display:flex;align-items:flex-start;justify-content:space-between;gap:8px;";
+                var bkAll = document.createElement("button");
+                bkAll.type = "button";
+                bkAll.textContent = animaTxt("全选");
+                bkAll.style.cssText = "flex:0 0 auto;padding:2px 8px;border-radius:6px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:transparent;color:var(--anima-ink-soft);font-size:11px;cursor:pointer;";
+                var bkHint = document.createElement("div");
+                bkHint.textContent = animaTxt("取消勾选的不会打进压缩包。翻译密钥和登录凭据始终不备份。");
+                bkHint.style.cssText = "color:var(--anima-mute);font-size:11px;line-height:1.45;";
+                bkTop.appendChild(bkHint);
+                bkTop.appendChild(bkAll);
+                var bkGrid = document.createElement("div");
+                bkGrid.style.cssText = "display:flex;flex-direction:column;gap:6px;";
+                var bkSkip0 = {};
+                _bkReadSkip().forEach(function (id) { bkSkip0[id] = true; });
+                _BK_GROUPS.forEach(function (pair) {
+                    var lab = document.createElement("label");
+                    lab.style.cssText = "display:flex;align-items:center;gap:8px;color:var(--anima-ink);font-size:12px;cursor:pointer;user-select:none;";
+                    var cb = document.createElement("input");
+                    cb.type = "checkbox";
+                    cb.checked = !bkSkip0[pair[0]];
+                    cb.style.cssText = "accent-color:var(--anima-accent-range);width:14px;height:14px;margin:0;cursor:pointer;";
+                    cb.onchange = function () { _bkWriteSkip(_bkCurrentSkip()); };
+                    lab.appendChild(cb);
+                    lab.appendChild(document.createTextNode(animaTxt(pair[1])));
+                    bkGrid.appendChild(lab);
+                    _bkBoxes.push({ id: pair[0], cb: cb });
+                });
+                bkAll.onclick = function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    for (var i = 0; i < _bkBoxes.length; i++) _bkBoxes[i].cb.checked = true;
+                    _bkWriteSkip([]);
+                };
+                bkBody.appendChild(bkTop);
+                bkBody.appendChild(bkGrid);
+                _foldSection(animaTxt("备份时包含"), bkBody, "flex");
+
                 var bkBtn = document.createElement("button");
                 bkBtn.textContent = animaTxt("📦 一键备份所有数据");
                 bkBtn.style.cssText = "width:100%;padding:12px;border-radius:8px;border:1px solid rgba(var(--anima-line-bright-rgb),0.45);cursor:pointer;font-size:14px;background:linear-gradient(180deg,var(--anima-accent-mid),var(--anima-accent-hi));color:var(--anima-on-accent);font-weight:bold;box-shadow:0 2px 10px rgba(var(--anima-accent-hi-rgb),0.35);";
@@ -528,7 +597,7 @@ app.registerExtension({
                         var r = await fetch("/danbooru_anima/backup", {
                             method: "POST",
                             headers: {"Content-Type": "application/json"},
-                            body: JSON.stringify({localStorage: lsData})
+                            body: JSON.stringify({localStorage: lsData, skip: _bkCurrentSkip()})
                         });
                         if (!r.ok) {
                             var errText = await r.text();

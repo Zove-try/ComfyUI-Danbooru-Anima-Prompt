@@ -551,6 +551,308 @@ window.animaShieldDomWidget = function (el) {
         }
     }
 
+    // ComfyUI 2.0 拖拽改高度时，会把 --node-height 临时写成 0 再量卡片。
+    // 这时如果图库还在文档流里，已经加载的整列图片就会变成最小高度，写回节点。
+    // 下一次再拖，新加载的图又被算进去，所以每拖一次就再长一截。
+    // 平时把外框锁在 2.0 自己的 --node-height 上。量的那一瞬间先把图库移出测量，只留标题和端口。
+    function ensureLockStyle() {
+        var css = ""
+            + ".lg-node.anima-vue-lock{height:var(--node-height)!important;max-height:var(--node-height)!important;box-sizing:border-box!important;}"
+            + ".lg-node.anima-vue-lock [data-testid='node-inner-wrapper'],.lg-node.anima-vue-lock [data-testid^='node-body-']{min-height:0!important;flex:1 1 auto!important;}"
+            + ".lg-node.anima-vue-lock .lg-node-widgets{position:relative!important;min-height:0!important;flex:1 1 auto!important;overflow:hidden!important;}"
+            + ".lg-node.anima-vue-gallery .lg-node-widgets{grid-template-rows:var(--anima-rows,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr)!important;}"
+            + ".lg-node.anima-vue-gallery .anima-vue-row{min-height:0!important;max-height:100%!important;overflow:hidden!important;}"
+            + ".lg-node.anima-vue-lock .anima-vue-fill{position:absolute!important;top:0!important;right:0!important;bottom:0!important;left:0!important;height:auto!important;max-height:none!important;min-height:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important;}"
+            + ".lg-node.anima-vue-lock .anima-vue-fill>.danbooru-anima-browser,.lg-node.anima-vue-lock .anima-vue-fill>.gel-browser-root,.lg-node.anima-vue-lock .anima-vue-fill>.animadex-browser,.lg-node.anima-vue-lock .anima-vue-fill>.apick-wrap,.lg-node.anima-vue-lock .anima-vue-fill>.apick-host{height:100%!important;max-height:100%!important;min-height:0!important;flex:1 1 auto!important;overflow:hidden!important;}";
+        var st = document.getElementById("anima-vue-lock-style");
+        if (!st) {
+            st = document.createElement("style");
+            st.id = "anima-vue-lock-style";
+            (document.head || document.documentElement).appendChild(st);
+        }
+        if (st.textContent !== css) st.textContent = css;
+    }
+
+    function isGallery(el) {
+        if (!el || !el.classList) return false;
+        return el.classList.contains("danbooru-anima-browser")
+            || el.classList.contains("gel-browser-root")
+            || el.classList.contains("animadex-browser")
+            || el.classList.contains("apick-wrap")
+            || el.classList.contains("apick-host");
+    }
+
+    function wheelPx(delta, mode, span) {
+        if (mode === 1) return delta * 16;
+        if (mode === 2) return delta * (span || 0);
+        return delta;
+    }
+
+    function canWheelScroll(el, dx, dy) {
+        if (!el || el.nodeType !== 1) return false;
+        var st = window.getComputedStyle(el);
+        var vertical = Math.abs(dy) >= Math.abs(dx);
+        if (vertical) {
+            var maxY = el.scrollHeight - el.clientHeight;
+            var oy = st.overflowY;
+            if (!((oy === "auto" || oy === "scroll" || oy === "overlay") && maxY > 1)) return false;
+            return (dy > 0 && el.scrollTop < maxY - 0.5) || (dy < 0 && el.scrollTop > 0.5);
+        }
+        var maxX = el.scrollWidth - el.clientWidth;
+        var ox = st.overflowX;
+        if (!((ox === "auto" || ox === "scroll" || ox === "overlay") && maxX > 1)) return false;
+        return (dx > 0 && el.scrollLeft < maxX - 0.5) || (dx < 0 && el.scrollLeft > 0.5);
+    }
+
+    function hasWheelScroller(start, root) {
+        var el = start && start.nodeType === 1 ? start : (start && start.parentElement);
+        while (el) {
+            if (el.nodeType === 1) {
+                var st = window.getComputedStyle(el);
+                var oy = st.overflowY;
+                var ox = st.overflowX;
+                var y = (oy === "auto" || oy === "scroll" || oy === "overlay") && el.scrollHeight > el.clientHeight + 1;
+                var x = (ox === "auto" || ox === "scroll" || ox === "overlay") && el.scrollWidth > el.clientWidth + 1;
+                if (y || x) return true;
+            }
+            if (el === root) break;
+            el = el.parentElement;
+        }
+        return false;
+    }
+
+    function armNodeWheel(root) {
+        if (!root || root.__animaWheel) return;
+        root.__animaWheel = 1;
+        root.classList.add("anima-wheel-root");
+    }
+
+    function fallbackWheelScroller(root) {
+        if (!root || !root.children) return null;
+        var queue = [root];
+        var best = null;
+        var bestArea = 0;
+        var seen = 0;
+        while (queue.length && seen < 60) {
+            var el = queue.shift();
+            seen++;
+            if (el !== root && el.nodeType === 1) {
+                var st = window.getComputedStyle(el);
+                var oy = st.overflowY;
+                if ((oy === "auto" || oy === "scroll" || oy === "overlay") && el.scrollHeight > el.clientHeight + 1) {
+                    var area = el.clientWidth * el.clientHeight;
+                    if (area >= bestArea) {
+                        best = el;
+                        bestArea = area;
+                    }
+                }
+            }
+            var kids = el.children;
+            for (var i = 0; kids && i < kids.length && seen < 60; i++) queue.push(kids[i]);
+        }
+        return best;
+    }
+
+    function installWheelGuard() {
+        if (window.__animaWheelGuard) return;
+        window.__animaWheelGuard = 1;
+        window.addEventListener("wheel", function (e) {
+            if (e.ctrlKey || e.metaKey) return;
+            var t = e.target;
+            if (!t || !t.closest) return;
+            var root = t.closest(".danbooru-anima-browser,.gel-browser-root,.animadex-browser,.apick-wrap,.apick-host,.anima-wheel-root");
+            if (!root) return;
+            var dy = wheelPx(e.deltaY, e.deltaMode, root.clientHeight || 16);
+            var dx = wheelPx(e.deltaX, e.deltaMode, root.clientWidth || 16);
+            var vertical = Math.abs(dy) >= Math.abs(dx);
+            var el = t.nodeType === 1 ? t : t.parentElement;
+            var scroller = null;
+            while (el) {
+                if (canWheelScroll(el, dx, dy)) { scroller = el; break; }
+                if (el === root) break;
+                el = el.parentElement;
+            }
+            if (!scroller && vertical) scroller = fallbackWheelScroller(root);
+            if (!scroller) {
+                if (hasWheelScroller(t, root) || fallbackWheelScroller(root)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                }
+                return;
+            }
+            if (vertical) scroller.scrollTop += dy;
+            else scroller.scrollLeft += dx;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }, { capture: true, passive: false });
+    }
+
+    function findVueHost(node, el) {
+        if (el && el.closest) {
+            var near = el.closest(".lg-node");
+            if (near) return near;
+        }
+        if (!node || node.id == null || !document.querySelectorAll) return null;
+        var id = String(node.id);
+        var all = document.querySelectorAll(".lg-node[data-node-id]");
+        var fallback = null;
+        for (var i = 0; i < all.length; i++) {
+            if (all[i].getAttribute("data-node-id") !== id) continue;
+            if (all[i].classList.contains("absolute")) return all[i];
+            if (!fallback) fallback = all[i];
+        }
+        return fallback;
+    }
+
+    function lockVueHost(host) {
+        if (!host) return;
+        if (host.getAttribute("data-collapsed") != null) {
+            host.classList.remove("anima-vue-lock");
+            host.__animaVueLock = 0;
+            return;
+        }
+        var h = (host.style.getPropertyValue("--node-height") || "").replace(/\s/g, "");
+        if (h === "0px" || h === "0") return;
+        host.classList.add("anima-vue-lock");
+        host.__animaVueLock = 1;
+    }
+
+    function hideWidgets(host, on) {
+        if (!host) return;
+        if (on) {
+            if (host.__animaHideOn) return;
+            host.__animaHideOn = 1;
+            var nodes = [];
+            var grid = host.querySelector(".lg-node-widgets");
+            if (grid) nodes.push(grid);
+            var saved = [];
+            for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                saved.push([el, el.style.getPropertyValue("display"), el.style.getPropertyPriority("display")]);
+                el.style.setProperty("display", "none", "important");
+            }
+            host.__animaHideSaved = saved;
+            return;
+        }
+        if (!host.__animaHideOn) return;
+        host.__animaHideOn = 0;
+        var saved2 = host.__animaHideSaved || [];
+        host.__animaHideSaved = null;
+        for (var j = 0; j < saved2.length; j++) {
+            var item = saved2[j];
+            var nodeEl = item[0];
+            if (!nodeEl || !nodeEl.style) continue;
+            if (item[1]) nodeEl.style.setProperty("display", item[1], item[2] || "");
+            else nodeEl.style.removeProperty("display");
+        }
+    }
+
+    function hookVueMeasure(host) {
+        if (!host || host.__animaMeasureHook) return;
+        host.__animaMeasureHook = 1;
+        var style = host.style;
+        var orig = style.setProperty;
+        if (typeof orig !== "function") return;
+        style.setProperty = function (name, value, priority) {
+            var zero = name === "--node-height" && String(value == null ? "" : value).replace(/\s/g, "") === "0px";
+            if (zero) {
+                host.__animaMeasuring = 1;
+                hideWidgets(host, true);
+                host.classList.remove("anima-vue-lock");
+                var out0 = orig.call(style, name, value, priority);
+                orig.call(style, "height", "auto");
+                orig.call(style, "max-height", "none");
+                return out0;
+            }
+            var out = orig.call(style, name, value, priority);
+            if (name === "--node-height" && host.__animaMeasuring) {
+                host.__animaMeasuring = 0;
+                hideWidgets(host, false);
+                orig.call(style, "height", "");
+                orig.call(style, "max-height", "");
+                lockVueHost(host);
+            }
+            return out;
+        };
+    }
+
+    function pinGalleryRows(host, galleryEl) {
+        var grid = host.querySelector(".lg-node-widgets");
+        if (!grid || !galleryEl) return;
+        var rowEl = galleryEl;
+        while (rowEl && rowEl.parentElement !== grid) rowEl = rowEl.parentElement;
+        if (!rowEl) return;
+        rowEl.classList.add("anima-vue-row");
+        var kids = grid.children;
+        var index = -1;
+        var i;
+        for (i = 0; i < kids.length; i++) {
+            if (kids[i] === rowEl) { index = i; break; }
+        }
+        if (index < 0) return;
+        var raw = (grid.style.gridTemplateRows || "").trim();
+        var parts = raw ? raw.split(/\s+/) : [];
+        if (!parts.length || parts[0].indexOf("var(") === 0) {
+            parts = [];
+            for (i = 0; i < kids.length; i++) parts.push("min-content");
+        }
+        while (parts.length < kids.length) parts.push("min-content");
+        parts[index] = "minmax(0,1fr)";
+        grid.style.setProperty("--anima-rows", parts.join(" "));
+    }
+
+    function pinVueHeight(node, el) {
+        if (!node || !el) return;
+        ensureLockStyle();
+        if (!node.__animaVuePins) node.__animaVuePins = [];
+        if (node.__animaVuePins.indexOf(el) < 0) node.__animaVuePins.push(el);
+        function applyOne(target) {
+            if (!target || !target.isConnected) return;
+            var host = findVueHost(node, target);
+            if (!host) return;
+            hookVueMeasure(host);
+            if (host.__animaMeasuring) return;
+            lockVueHost(host);
+            if (host.getAttribute("data-collapsed") != null) return;
+            if (isGallery(target)) {
+                host.classList.add("anima-vue-gallery");
+                var box = target.parentElement;
+                if (box && box !== host) box.classList.add("anima-vue-fill");
+                pinGalleryRows(host, target);
+            }
+            target.style.height = "100%";
+            target.style.maxHeight = "100%";
+            target.style.minHeight = "0px";
+            target.style.flex = "1 1 auto";
+            target.style.boxSizing = "border-box";
+            var oy = (target.style.overflowY || "").toLowerCase();
+            var o = (target.style.overflow || "").toLowerCase();
+            if (oy !== "auto" && oy !== "scroll" && o !== "auto" && o !== "scroll") {
+                target.style.overflow = "hidden";
+            }
+            armNodeWheel(target);
+        }
+        function applyAll() {
+            var list = node.__animaVuePins || [];
+            for (var i = 0; i < list.length; i++) applyOne(list[i]);
+        }
+        if (!node.__animaVuePinHook) {
+            node.__animaVuePinHook = 1;
+            var prev = node.onResize;
+            node.onResize = function () {
+                applyAll();
+                if (typeof prev === "function") return prev.apply(this, arguments);
+            };
+            var timer = setInterval(function () {
+                if (!node.graph) { clearInterval(timer); return; }
+                applyAll();
+            }, 500);
+        }
+        applyAll();
+    }
+
     function hookAdd() {
         var proto = window.LGraphNode && window.LGraphNode.prototype;
         if (!proto || typeof proto.addDOMWidget !== "function" || proto.addDOMWidget.__animaSizeShield) return;
@@ -558,6 +860,7 @@ window.animaShieldDomWidget = function (el) {
         function wrapped() {
             var w = orig.apply(this, arguments);
             try { shieldWidget(w); } catch (e) {}
+            try { pinVueHeight(this, w && w.element); } catch (e2) {}
             return w;
         }
         wrapped.__animaSizeShield = 1;
@@ -577,6 +880,7 @@ window.animaShieldDomWidget = function (el) {
     }
 
     function boot() {
+        try { installWheelGuard(); } catch (e0) {}
         try { hookAdd(); } catch (e) {}
         try { hookCanvas(); } catch (e) {}
         try { shieldGraph(window.app && window.app.graph); } catch (e) {}
