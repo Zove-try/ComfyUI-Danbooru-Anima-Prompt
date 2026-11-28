@@ -492,6 +492,51 @@ window.animaCloudTranslate = async function (tags, extra) {
     setTimeout(registerCmd, 800);
 })();
 
+// ComfyUI 2.0 的 DOM 控件壳会在冒泡阶段停掉 pointermove / pointerup。
+// 标签拖拽（Sortable）把移动和松开听在 document 的冒泡上，所以 2.0 里节点内拖拽没有反应。
+// 指针还在控件内部时，捕获阶段补发一份同样坐标的事件给 document。移出控件后原事件自己能冒泡上去。
+(function () {
+    if (window.__animaVueDragRelay) return;
+    window.__animaVueDragRelay = true;
+    function relay(e) {
+        if (!e || e.__animaVueRelay) return;
+        if (e.type === "pointermove" && !e.buttons) return;
+        var t = e.target;
+        if (!t || t.nodeType !== 1 || !t.closest) return;
+        var host = t.closest(".lg-node-widgets");
+        if (!host || host === t) return;
+        var copy;
+        try {
+            copy = new PointerEvent(e.type, {
+                bubbles: true,
+                cancelable: true,
+                composed: true,
+                view: window,
+                pointerId: e.pointerId,
+                pointerType: e.pointerType || "mouse",
+                isPrimary: e.isPrimary !== false,
+                clientX: e.clientX,
+                clientY: e.clientY,
+                screenX: e.screenX,
+                screenY: e.screenY,
+                button: e.button,
+                buttons: e.buttons,
+                ctrlKey: !!e.ctrlKey,
+                shiftKey: !!e.shiftKey,
+                altKey: !!e.altKey,
+                metaKey: !!e.metaKey
+            });
+        } catch (err) {
+            return;
+        }
+        try { copy.__animaVueRelay = true; } catch (err2) {}
+        document.dispatchEvent(copy);
+    }
+    window.addEventListener("pointermove", relay, true);
+    window.addEventListener("pointerup", relay, true);
+    window.addEventListener("pointercancel", relay, true);
+})();
+
 window.animaShieldDomWidget = function (el) {
     if (!el || el._animaPtrShield) return el;
     el._animaPtrShield = 1;
