@@ -1,5 +1,5 @@
 // 画师选择：组合看缩略图，名单可删，输出条拖动排序。
-// 叉号和多余操作只在光标移上去时出现。输出是 @画师名。
+// 叉号和多余操作只在光标移上去时出现。输出是画师名，不加 @。
 
 import { app } from "/scripts/app.js";
 import "./00_anima_i18n.js";
@@ -95,6 +95,7 @@ function outWeight(raw) {
 function outToken(tag, weight) {
     var base = animaArtistTag(tag) || normTag(tag);
     if (!base) return "";
+    base = base.replace(/^@+/, "");
     var w = outWeight(weight);
     if (window.animaFmtWeightTag) return window.animaFmtWeightTag(base, w);
     if (Math.abs(w - 1) > 0.01) return "(" + base + ":" + w.toFixed(1) + ")";
@@ -1569,7 +1570,7 @@ app.registerExtension({
             if (!rawSel && w.tags && String(w.tags.value || "").trim()) {
                 rawSel = String(w.tags.value).split(/[,，]+/).filter(function (t) { return keyOf(t); }).length;
             }
-            if (rawSel !== selected.length) this._apWrite(false);
+            if (rawSel !== selected.length || (w.tags && w.tags.value !== this._apOutputText())) this._apWrite(false);
         };
 
         nodeType.prototype._apWrite = function (fromUser) {
