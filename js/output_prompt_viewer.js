@@ -12,6 +12,9 @@
                 if (dt.types[i] === "Files") file = true;
             }
             if (!file) return;
+            // drop 上 preventDefault 会让 ComfyUI 的 document drop 直接 return，
+            // 加载图像节点和画布拖图都收不到文件。dragover 仍要拦住，否则浏览器不发 drop。
+            if (e.type === "drop" && window.app && window.app.canvas) return;
             e.preventDefault();
         };
         window.addEventListener("dragenter", opvFileDrag, true);
