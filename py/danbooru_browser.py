@@ -760,7 +760,7 @@ def _post_from_selection(sel, pid=None):
         "id": pid,
         "tag_string": tags,
         "file_url": file_url,
-        "large_file_url": large_url or file_url or sample_url,
+        "large_file_url": large_url or sample_url,
         "preview_file_url": preview_url or large_url or sample_url,
         "file_ext": file_ext,
         "media_asset": sel.get("media_asset") or {},
@@ -823,27 +823,92 @@ _result_cache_lock = threading.Lock()
 _building_events = {}  # post_id → Event
 _building_lock = threading.Lock()
 
-def _precache_browse(post_id, original_resolution=True):
+def _tensor_from_image_bytes(raw):
+    img = Image.open(BytesIO(raw)).convert("RGB")
+    return torch.from_numpy(np.array(img).astype(np.float32) / 255.0)[None,]
+
+
+def _cdn_tensor(url, timeout=20):
+    """读一张 CDN 图。磁盘缓存坏了就删掉重下。失败返回 None，不把空图写进缓存。"""
+    if not url or not isinstance(url, str):
+        return None
+    url = url.strip()
+    if not url:
+        return None
+    cache_path = _cdn_cache_path(url)
+
+    def _read_file(path):
+        with open(path, "rb") as handle:
+            return _tensor_from_image_bytes(handle.read())
+
+    if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 400:
+        try:
+            return _read_file(cache_path)
+        except Exception:
+            try:
+                os.remove(cache_path)
+            except Exception:
+                pass
+    try:
+        resp = _CDN_SESSION.get(url, timeout=timeout)
+    except Exception:
+        return None
+    content = getattr(resp, "content", b"") or b""
+    if getattr(resp, "status_code", 0) != 200 or len(content) < 400:
+        return None
+    try:
+        tensor = _tensor_from_image_bytes(content)
+    except Exception:
+        return None
+    try:
+        os.makedirs(_CDN_CACHE_DIR, exist_ok=True)
+        with open(cache_path, "wb") as handle:
+            handle.write(content)
+    except Exception:
+        pass
+    return tensor
+
+
+def _cdn_tensor_first(plan):
+    """plan: (url, timeout) 按顺序试。同一个地址不重复下。"""
+    seen = set()
+    for item in plan:
+        if not item:
+            continue
+        url, timeout = item[0], item[1]
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        tensor = _cdn_tensor(url, timeout=timeout)
+        if tensor is not None:
+            return tensor
+    return None
+
+
+def _precache_browse(post_id, original_resolution=False):
     """提前计算 browse()。若另一线程正在构建，等待它完成"""
     post_id = _norm_pid(post_id)
     cache_key = (post_id, original_resolution)
-    # 快速路径：已有缓存
     with _result_cache_lock:
-        if cache_key in _result_cache:
-            return _result_cache[cache_key]
+        hit = _result_cache.get(cache_key)
+    if hit and hit.get("image") is not None:
+        return hit
 
-    # 检查是否有线程已在构建
     with _building_lock:
-        if post_id in _building_events:
-            evt = _building_events[post_id]
-            # 等它建完
-            evt.wait(timeout=10)
-            with _result_cache_lock:
-                return _result_cache.get(cache_key)
+        evt = _building_events.get(cache_key)
+        if evt is not None:
+            owner = False
         else:
-            # 自己来建
             evt = threading.Event()
-            _building_events[post_id] = evt
+            _building_events[cache_key] = evt
+            owner = True
+    if not owner:
+        evt.wait(timeout=20)
+        with _result_cache_lock:
+            hit = _result_cache.get(cache_key)
+        if hit and hit.get("image") is not None:
+            return hit
+        return None
 
     try:
         post = _get_post_cached(post_id)
@@ -855,74 +920,19 @@ def _precache_browse(post_id, original_resolution=True):
         category_map = get_tag_categories_batch(tags)
         groups = classify_tags(tags, category_map)
 
-        # 下载图片（优先 media_asset.variants 高清封面帧 → 磁盘缓存 → 原图）
-        image_tensor = None
-
-        # 视频/GIF 帖走 media_asset.variants
+        plan = []
         if post.get("file_ext", "") in ("mp4", "webm", "gif") or "ugoira" in post.get("tag_string", ""):
-            ma = post.get("media_asset", {}) or {}
-            variants = [v for v in (ma.get("variants", []) if isinstance(ma, dict) else []) if v.get("type", "") not in ("original",)]
-            if variants:
-                def sk(v):
-                    w = v.get("width", 0) or 0
-                    return -w
-                variants.sort(key=sk)
-            for v in variants:
-                u = v.get("url", "")
-                if not u:
-                    continue
-                cp = _cdn_cache_path(u)
-                try:
-                    if os.path.isfile(cp):
-                        try:
-                            with open(cp, "rb") as f:
-                                img = Image.open(f).convert("RGB")
-                                image_tensor = torch.from_numpy(np.array(img).astype(np.float32) / 255.0)[None,]
-                                break
-                        except Exception:
-                            os.remove(cp)  # 缓存损坏，删了重下
-                    resp = _CDN_SESSION.get(u, timeout=5)
-                    if resp.status_code == 200:
-                        try:
-                            with open(cp, "wb") as f:
-                                f.write(resp.content)
-                        except Exception:
-                            pass
-                        try:
-                            img = Image.open(BytesIO(resp.content)).convert("RGB")
-                            image_tensor = torch.from_numpy(np.array(img).astype(np.float32) / 255.0)[None,]
-                            break
-                        except Exception:
-                            continue
-                except Exception:
-                    continue
-
-        # 普通图片或视频回退 — 根据设置选原图或 sample
-        if image_tensor is None:
-            if original_resolution:
-                cdn = post.get("file_url") or post.get("large_file_url") or post.get("preview_file_url") or ""
-            else:
-                cdn = post.get("large_file_url") or post.get("file_url") or post.get("preview_file_url") or ""
-            if cdn:
-                try:
-                    # 先查磁盘缓存
-                    cache_path = _cdn_cache_path(cdn)
-                    if os.path.isfile(cache_path):
-                        with open(cache_path, "rb") as f:
-                            img = Image.open(f).convert("RGB")
-                            image_tensor = torch.from_numpy(np.array(img).astype(np.float32) / 255.0)[None,]
-                    else:
-                        resp = _CDN_SESSION.get(cdn, timeout=5)
-                        if resp.status_code == 200:
-                            try:
-                                with open(cache_path, "wb") as f:
-                                    f.write(resp.content)
-                            except Exception:
-                                pass
-                            img = Image.open(BytesIO(resp.content)).convert("RGB")
-                            image_tensor = torch.from_numpy(np.array(img).astype(np.float32) / 255.0)[None,]
-                except Exception:
-                    pass
+            ma = post.get("media_asset") or {}
+            variants = [v for v in ((ma.get("variants") or []) if isinstance(ma, dict) else []) if isinstance(v, dict) and v.get("type", "") not in ("original",) and v.get("url")]
+            variants.sort(key=lambda v: -(v.get("width") or 0))
+            plan.extend((v.get("url"), 8) for v in variants)
+        if original_resolution:
+            plan.append((post.get("file_url"), 15))
+            plan.append((post.get("large_file_url"), 8))
+        else:
+            plan.append((post.get("large_file_url"), 8))
+        plan.append((post.get("preview_file_url"), 6))
+        image_tensor = _cdn_tensor_first(plan)
 
         result = {
             "image": image_tensor,
@@ -935,13 +945,14 @@ def _precache_browse(post_id, original_resolution=True):
             "general": ", ".join(groups["general"]),
         }
 
-        with _result_cache_lock:
-            _result_cache[cache_key] = result
+        if image_tensor is not None:
+            with _result_cache_lock:
+                _result_cache[cache_key] = result
         return result
     finally:
         evt.set()
         with _building_lock:
-            _building_events.pop(post_id, None)
+            _building_events.pop(cache_key, None)
 
 # ── 搜索结果缓存（和画廊一样，内存缓存 1 小时） ──
 _search_cache = {}
@@ -2300,7 +2311,7 @@ class DanbooruBrowser:
             return groups
         return {k: [t for t in v if t.lower() not in blacklist_set] for k, v in groups.items()}
 
-    def _get_post_tags(self, post_id, blacklist_set, original_resolution=True, skip_image=False, post_hint=None):
+    def _get_post_tags(self, post_id, blacklist_set, original_resolution=False, skip_image=False, post_hint=None):
         """获取单张 post 的图片 tensor + 分类标签组"""
         post_id = _norm_pid(post_id)
         if isinstance(post_hint, dict):
@@ -2366,7 +2377,7 @@ class DanbooruBrowser:
             ns = json.loads(node_settings) if node_settings else {}
         except json.JSONDecodeError:
             ns = {}
-        _or = ns.get("original_resolution", True)
+        _or = bool(ns.get("original_resolution", False))
 
         # ── 分序号融合模式 ──
         fusion_raw = (kwargs or {}).get("_tag_fusion", "") or ""

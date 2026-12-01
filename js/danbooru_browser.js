@@ -1,7 +1,7 @@
 import { app } from "/scripts/app.js";
 import "./00_anima_i18n.js";
 import { $el } from "/scripts/ui.js";
-import "./00_anima_queue_snapshot.js?v=3";
+import "./00_anima_queue_snapshot.js?v=4";
 import "./00_anima_theme.js";
 import "./00_anima_fav_grid.js";
 import "./anima_collapse_outputs.js";
@@ -930,6 +930,7 @@ app.registerExtension({
             let acCache = {};       // 前端缓存 query → tags[]
             let tagCache = {};      // 预加载的标签 {post_id: classified}
             let _multiEnabled = false;
+            let _queueEach = false;
             let _multiSelections = new Set();
             let _multiMerge = { all: true, quality_meta: true, count: true, character: true, series: true, artist: true, general: true };
             let _tagFusionEnabled = false;
@@ -1007,7 +1008,6 @@ app.registerExtension({
                 } catch (e) {}
                 if (!nodeSettingsWidget) { node.isChanged = true; return; }
                 const state = {
-                    multi_select_enabled: _multiEnabled,
                     multi_merge_all: _multiMerge.all,
                     multi_merge_quality_meta: _multiMerge.quality_meta,
                     multi_merge_count: _multiMerge.count,
@@ -1016,6 +1016,8 @@ app.registerExtension({
                     multi_merge_artist: _multiMerge.artist,
                     multi_merge_general: _multiMerge.general,
                     original_resolution: _origResCheck ? _origResCheck.checked : false,
+                    queue_each_enabled: !!_queueEach,
+                    multi_select_enabled: !!_multiEnabled && !_queueEach,
                     tag_fusion_enabled: _tagFusionEnabled || false,
                     ports_collapsed: !!node._animaPortsCollapsed,
                 };
@@ -1027,11 +1029,27 @@ app.registerExtension({
                 if (nodeSettingsWidget) {
                     try {
                         const s = JSON.parse(nodeSettingsWidget.value || "{}");
-                        if (s.multi_select_enabled !== undefined) {
+                        if (s.queue_each_enabled) {
+                            _queueEach = true;
+                            _multiEnabled = true;
+                        } else if (s.multi_select_enabled !== undefined) {
+                            _queueEach = false;
                             _multiEnabled = s.multi_select_enabled;
-                            toggleMultiCbs(_multiEnabled);
                         }
                         _tagFusionEnabled = s.tag_fusion_enabled ?? false;
+                        if (_queueEach) _tagFusionEnabled = false;
+                        if (_multiEnabled || _queueEach) toggleMultiCbs(true);
+                        else if (s.multi_select_enabled !== undefined) toggleMultiCbs(false);
+                        if (typeof multiToggle !== "undefined" && multiToggle) {
+                            multiToggle.textContent = (_multiEnabled && !_queueEach) ? animaTxt("☑多选(开)") : animaTxt("☐多选");
+                        }
+                        if (typeof eachToggle !== "undefined" && eachToggle) {
+                            eachToggle.textContent = _queueEach ? animaTxt("☑逐张(开)") : animaTxt("☐逐张");
+                        }
+                        if (_queueEach && typeof fusionToggle !== "undefined" && fusionToggle) {
+                            fusionToggle.textContent = animaTxt("🔀分序号");
+                            if (typeof fusionBar !== "undefined" && fusionBar) fusionBar.style.display = "none";
+                        }
                         for (const k of Object.keys(_multiMerge)) {
                             const key = "multi_merge_" + k;
                             if (s[key] !== undefined) _multiMerge[k] = s[key];
@@ -3159,10 +3177,49 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             _updateSort();
             // ── 多选 / 融合切换按钮（始终可见）──
             const multiToggle = $el("span",{textContent:animaTxt("☐多选"),style:{padding:"6px 14px",borderRadius:"8px",cursor:"pointer",fontSize:"13px",background:"linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)",color:"var(--anima-mute)",userSelect:"none"},
-                onclick:function(){_multiEnabled=!_multiEnabled;multiToggle.textContent=_multiEnabled?"☑多选(开)":"☐多选";if(_multiEnabled){_tagFusionEnabled=false;fusionToggle.textContent=animaTxt("🔀分序号");fusionBar.style.display="none";clearMultiSel();}else{clearMultiSel();}toggleMultiCbs(_multiEnabled);saveNodeSettings();}});
+                onclick:function(){
+                    if (_multiEnabled && !_queueEach) {
+                        _queueEach = false;
+                        _multiEnabled = false;
+                        clearMultiSel();
+                        toggleMultiCbs(false);
+                    } else {
+                        _queueEach = false;
+                        _multiEnabled = true;
+                        _tagFusionEnabled = false;
+                        fusionToggle.textContent = animaTxt("🔀分序号");
+                        fusionBar.style.display = "none";
+                        clearMultiSel();
+                        toggleMultiCbs(true);
+                    }
+                    multiToggle.textContent = (_multiEnabled && !_queueEach) ? animaTxt("☑多选(开)") : animaTxt("☐多选");
+                    eachToggle.textContent = animaTxt("☐逐张");
+                    saveNodeSettings();
+                }});
+            const eachToggle = $el("span",{textContent:animaTxt("☐逐张"),title:animaTxt("选中几张，点一次运行，按顺序各排一个任务。每次只出这一张和它自己的标签。"),style:{padding:"6px 14px",borderRadius:"8px",cursor:"pointer",fontSize:"13px",background:"linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)",color:"var(--anima-mute)",userSelect:"none",marginLeft:"4px"},
+                onclick:function(){
+                    if (_queueEach) {
+                        _queueEach = false;
+                        _multiEnabled = false;
+                        clearMultiSel();
+                        toggleMultiCbs(false);
+                    } else {
+                        _queueEach = true;
+                        _multiEnabled = true;
+                        _tagFusionEnabled = false;
+                        fusionToggle.textContent = animaTxt("🔀分序号");
+                        fusionBar.style.display = "none";
+                        clearMultiSel();
+                        toggleMultiCbs(true);
+                    }
+                    multiToggle.textContent = (_multiEnabled && !_queueEach) ? animaTxt("☑多选(开)") : animaTxt("☐多选");
+                    eachToggle.textContent = _queueEach ? animaTxt("☑逐张(开)") : animaTxt("☐逐张");
+                    saveNodeSettings();
+                }});
             const fusionToggle = $el("span",{textContent:animaTxt("🔀分序号"),style:{padding:"6px 14px",borderRadius:"8px",cursor:"pointer",fontSize:"13px",background:"linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)",color:"var(--anima-mute)",userSelect:"none",marginLeft:"4px"},
-                onclick:function(){_tagFusionEnabled=!_tagFusionEnabled;fusionToggle.textContent=_tagFusionEnabled?animaTxt("🔀融合(开)"):animaTxt("🔀分序号");if(_tagFusionEnabled){_multiEnabled=false;multiToggle.textContent=animaTxt("☐多选");toggleMultiCbs(false);clearMultiSel();_fusionSlots={1:new Set(),2:new Set(),3:new Set()};_fusionActiveSlot=1;}else{_fusionSlots={1:new Set(),2:new Set(),3:new Set()};if(typeof writeFusionWidget==='function')writeFusionWidget();if(typeof refreshFusionBar==='function')refreshFusionBar();}clearMultiSel();fusionBar.style.display=_tagFusionEnabled?"flex":"none";updateSlotBtnStyles();saveNodeSettings();}});
+                onclick:function(){_tagFusionEnabled=!_tagFusionEnabled;fusionToggle.textContent=_tagFusionEnabled?animaTxt("🔀融合(开)"):animaTxt("🔀分序号");if(_tagFusionEnabled){_queueEach=false;_multiEnabled=false;multiToggle.textContent=animaTxt("☐多选");eachToggle.textContent=animaTxt("☐逐张");toggleMultiCbs(false);clearMultiSel();_fusionSlots={1:new Set(),2:new Set(),3:new Set()};_fusionActiveSlot=1;}else{_fusionSlots={1:new Set(),2:new Set(),3:new Set()};if(typeof writeFusionWidget==='function')writeFusionWidget();if(typeof refreshFusionBar==='function')refreshFusionBar();}clearMultiSel();fusionBar.style.display=_tagFusionEnabled?"flex":"none";updateSlotBtnStyles();saveNodeSettings();}});
             sortBar.appendChild(multiToggle);
+            sortBar.appendChild(eachToggle);
             sortBar.appendChild(fusionToggle);
             // 确保 sortBar 始终可见（包含排序 + 切换按钮）
             sortBar.style.display = "flex";
@@ -3534,7 +3591,8 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             }
             // 初始化工具栏按钮状态（融合工具栏已创建完毕）
             if (_tagFusionEnabled) { fusionToggle.textContent = animaTxt("🔀融合(开)"); fusionBar.style.display = "flex"; updateSlotBtnStyles(); }
-            if (_multiEnabled) { multiToggle.textContent = animaTxt("☑多选(开)"); toggleMultiCbs(true); }
+            if (_multiEnabled && !_queueEach) { multiToggle.textContent = animaTxt("☑多选(开)"); toggleMultiCbs(true); }
+            if (_queueEach) { _multiEnabled = true; multiToggle.textContent = animaTxt("☐多选"); eachToggle.textContent = animaTxt("☑逐张(开)"); toggleMultiCbs(true); }
             try { if (typeof node._animaSyncPortsChrome === "function") node._animaSyncPortsChrome(); } catch (e) {}
 
             // ═══════════ 图片网格 ═══════════
@@ -3976,7 +4034,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 const _gen = append ? _searchGen : (++_searchGen);
                 if (!append) { doSearch._scoreRetry = 0; doSearch._scoreRetrying = false; }
                 isLoading = true;
-                if (_multiEnabled) clearMultiSel();
+                if (_multiEnabled && !(_queueEach && append)) clearMultiSel();
                 if (!append) { _dumpLeft = null; _lastBeforeId = null; _lastBeforeScore = null; _seenIds = new Set(); _onTail = !!tail; }
                 if (forceTags !== null) _currentForceTags = forceTags;
                 else if (!page || page === 1) {
@@ -4564,6 +4622,26 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
 
             // ── 检测 IMAGE 端口（index=0）是否接线 ──
             const imageConnected = () => node?.outputs?.[0]?.links?.length > 0;
+            node._animaQueueEachList = function () {
+                if (!_queueEach || !selWidget) return null;
+                var data;
+                try { data = JSON.parse(selWidget.value || "{}"); } catch (e) { return null; }
+                var sels = data && data.selections;
+                if (!Array.isArray(sels) || sels.length < 2) return null;
+                var connected = data.image_connected !== false;
+                var out = [];
+                for (var i = 0; i < sels.length; i++) {
+                    var s = sels[i];
+                    if (!s || s.post_id == null) continue;
+                    var one = {};
+                    for (var k in s) {
+                        if (Object.prototype.hasOwnProperty.call(s, k)) one[k] = s[k];
+                    }
+                    one.image_connected = connected;
+                    out.push(JSON.stringify(one));
+                }
+                return out.length >= 2 ? out : null;
+            };
 
             // ──── 选中帖子（点击瞬间写 widget，不等 API） ────
             const selectPost = async (post, card) => {
@@ -4655,10 +4733,11 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     node.isChanged = true;
 
                     const cnt = _multiSelections.size;
-                    pageInfo.textContent = cnt ? `📦 已选 ${cnt} 张` : "就绪";
+                    pageInfo.textContent = cnt ? (_queueEach ? `📦 已选 ${cnt} 张，逐张` : `📦 已选 ${cnt} 张`) : "就绪";
                     if (cnt) {
                         infoBar.style.display = "block";
-                        infoBar.innerHTML = `已选 ${cnt} 张，Run 后输出 <span class="db-clear-multi" style="color:#f87171;cursor:pointer;font-weight:bold;margin-left:10px;">✕ 清空</span>`;
+                        var _eachNote = _queueEach ? "，点一次运行会按顺序各跑一次" : "，Run 后输出";
+                        infoBar.innerHTML = `已选 ${cnt} 张${_eachNote} <span class="db-clear-multi" style="color:#f87171;cursor:pointer;font-weight:bold;margin-left:10px;">✕ 清空</span>`;
                         infoBar.querySelector(".db-clear-multi").onclick = () => {
                             _multiSelections.clear();
                             if (selWidget) selWidget.value = "{}";

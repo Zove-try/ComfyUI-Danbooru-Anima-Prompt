@@ -70,6 +70,8 @@ pf_routes()
 ct_routes()
 from .py.animadex_browser import register_routes as register_ad_routes
 register_ad_routes()
+from .py.artist_picker import register_routes as register_apick_routes
+register_apick_routes()
 from .py.tag_mapper import register_routes as register_tm_routes
 register_tm_routes()
 from .py.danbooru_text import register_weilin_routes

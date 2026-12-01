@@ -1440,10 +1440,10 @@ app.registerExtension({
                 // ── 作者社交链接 ──
                 var socialRow = document.createElement("div");
                 socialRow.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px;padding-top:10px;border-top:1px solid var(--anima-line);";
-                var _btnBase = function(bg, label, svg, href) {
+                var _btnBase = function(bg, label, svg, href, hoverText) {
                     var wrap = document.createElement("a");
-                    wrap.href = href; wrap.target = "_blank"; wrap.title = label;
-                    wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;";
+                    wrap.href = href; wrap.target = "_blank"; wrap.title = hoverText || label;
+                    wrap.style.cssText = "position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;";
                     var icon = document.createElement("span");
                     icon.style.cssText = "width:44px;height:44px;border-radius:50%;background:" + bg + ";display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.4);transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;";
                     icon.innerHTML = svg;
@@ -1454,13 +1454,29 @@ app.registerExtension({
                     t.textContent = label;
                     t.style.cssText = "color:var(--anima-mute);font-size:10px;";
                     wrap.appendChild(t);
+                    if (hoverText) {
+                        var tip = document.createElement("span");
+                        tip.textContent = hoverText;
+                        tip.style.cssText = "position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) translateY(4px);padding:3px 8px;border-radius:999px;background:#f0f6fc;color:#24292f;font-size:11px;font-weight:700;line-height:1.3;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s ease, transform .15s ease;box-shadow:0 4px 12px rgba(0,0,0,.35);";
+                        wrap.appendChild(tip);
+                        wrap.addEventListener("mouseenter", function () {
+                            tip.style.opacity = "1";
+                            tip.style.transform = "translateX(-50%) translateY(0)";
+                        });
+                        wrap.addEventListener("mouseleave", function () {
+                            tip.style.opacity = "0";
+                            tip.style.transform = "translateX(-50%) translateY(4px)";
+                        });
+                    }
                     return wrap;
                 };
                 var _biliSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 10h18"/><rect x="8" y="11" width="3" height="3" rx="1"/><rect x="13" y="11" width="3" height="3" rx="1"/><path d="M8 7L10 3h4l2 4"/></svg>';
+                var _ghSvg = '<svg viewBox="0 0 16 16" width="18" height="18" fill="#24292f"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.68 7.68 0 0 1 8 4.77c.68.003 1.36.092 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>';
                 var _ytSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 8v8l6-4z" fill="#ff0000"/></svg>';
                 var _caiSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><circle cx="12" cy="12" r="10" fill="none" stroke="white" stroke-width="2"/><path d="M16 8A6 6 0 1 0 16 16" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>';
                 var _rhSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="white" stroke-width="2"/><text x="12" y="17" font-size="14" text-anchor="middle" fill="white" font-weight="bold" font-family="sans-serif">RH</text></svg>';
                 socialRow.appendChild(_btnBase("#fb7299", "B站", _biliSvg, "https://space.bilibili.com/169318349"));
+                socialRow.appendChild(_btnBase("#f0f6fc", "GitHub", _ghSvg, "https://github.com/Zove-try/ComfyUI-Danbooru-Anima-Prompt", "求 star"));
                 socialRow.appendChild(_btnBase("#ff0000", "YouTube", _ytSvg, "https://www.youtube.com/@Zove-try"));
                 socialRow.appendChild(_btnBase("#0abf53", "CivitAI", _caiSvg, "https://civitai.com/user/Zovetry"));
                 socialRow.appendChild(_btnBase("var(--anima-accent)", "RH国际", _rhSvg, "https://www.runninghub.ai/user-center/1898017693566418945/webapp?inviteCode=rh-v1315"));

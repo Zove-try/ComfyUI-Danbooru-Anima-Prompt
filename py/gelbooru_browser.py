@@ -807,13 +807,13 @@ class GelbooruBrowser:
     def IS_CHANGED(cls, selection_data="{}", _tag_fusion="{}", **kwargs):
         return selection_data + _tag_fusion
 
-    def _download_first(self, urls):
+    def _download_first(self, urls, timeout=8):
         """依次尝试多个 URL 下载图片，全部失败才返回占位图（解决黑图问题）"""
         for _u in urls:
             if not _u or not isinstance(_u, str) or not _u.strip():
                 continue
             try:
-                resp = requests.get(_u.strip(), headers={"User-Agent": "Gelbooru-Gallery/1.0", "Referer": "https://gelbooru.com/"}, timeout=30)
+                resp = requests.get(_u.strip(), headers={"User-Agent": "Gelbooru-Gallery/1.0", "Referer": "https://gelbooru.com/"}, timeout=timeout)
                 if resp.status_code == 200 and len(resp.content) > 1000:
                     _im = Image.open(BytesIO(resp.content)).convert("RGB")
                     _arr = np.array(_im).astype(np.float32) / 255.0
@@ -1132,14 +1132,12 @@ class GelbooruBrowser:
                 artist_tags = ", ".join(filtered_groups.get("artist", []))
                 general_tags = ", ".join(filtered_groups.get("general", []))
                 
-                # 分辨率逻辑（用户设定）：
-                #   未开原图 → 默认缩略图（快），失败回退 sample
-                #   开启原图 → 原图分辨率（file_url），失败回退 sample（绝不用缩略图冒充原图）
+                # 没开原图就下 sample，失败再用缩略图。开了原图才下 file_url。
                 use_orig = sel.get("use_original", False)
                 if use_orig:
-                    img_tensor = self._download_first([sel.get("file_url"), sel.get("sample_url")])
+                    img_tensor = self._download_first([sel.get("file_url"), sel.get("sample_url")], timeout=12)
                 else:
-                    img_tensor = self._download_first([sel.get("preview_url"), sel.get("sample_url")])
+                    img_tensor = self._download_first([sel.get("sample_url"), sel.get("preview_url")], timeout=8)
                 return (
                     img_tensor,
                     all_tags_str, quality_meta_tags, count_tags,
@@ -1160,8 +1158,10 @@ class GelbooruBrowser:
                         pass
                     groups = classify_tags(tag_list, category_map)
                     use_orig = sel.get("use_original", False)
-                    img_url = (sel.get("file_url") if use_orig else "") or sel.get("sample_url") or sel.get("file_url") or sel.get("preview_url", "")
-                    img_tensor = self._download_url(img_url) if img_url else torch.zeros(1, 64, 64, 3)
+                    if use_orig:
+                        img_tensor = self._download_first([sel.get("file_url"), sel.get("sample_url")], timeout=12)
+                    else:
+                        img_tensor = self._download_first([sel.get("sample_url"), sel.get("preview_url")], timeout=8)
                     return (
                         img_tensor,
                         ", ".join(groups.get("all", tag_list)),
@@ -1178,24 +1178,14 @@ class GelbooruBrowser:
             if not post:
                 continue
 
-            # 下载图片
-            img_tensor = None
-            file_url = post.get("file_url", "")
-            if file_url:
-                try:
-                    resp = requests.get(file_url, headers={
-                        "User-Agent": "Gelbooru-Gallery/1.0",
-                        "Referer": "https://gelbooru.com/",
-                    }, timeout=30)
-                    if resp.status_code == 200:
-                        img = Image.open(BytesIO(resp.content)).convert("RGB")
-                        img_np = np.array(img).astype(np.float32) / 255.0
-                        img_tensor = torch.from_numpy(img_np).unsqueeze(0)
-                except Exception as e:
-                    print(f"[Gelbooru] 下载图片失败: {e}")
-
-            if img_tensor is None:
-                img_tensor = torch.zeros(1, 64, 64, 3)
+            use_orig = isinstance(sel, dict) and bool(sel.get("use_original", False))
+            if use_orig:
+                img_urls = [post.get("file_url", ""), post.get("sample_url", "")]
+                img_timeout = 12
+            else:
+                img_urls = [post.get("sample_url", ""), post.get("preview_url", "")]
+                img_timeout = 8
+            img_tensor = self._download_first(img_urls, timeout=img_timeout)
 
             image_list.append(img_tensor)
 

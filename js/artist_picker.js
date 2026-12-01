@@ -144,6 +144,27 @@ function cleanHiddenMap(raw) {
     return out;
 }
 
+function cleanPinMap(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    Object.keys(raw).forEach(function (k) {
+        var key = keyOf(k);
+        if (key && raw[k]) out[key] = 1;
+    });
+    return out;
+}
+
+function cleanCountMap(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    Object.keys(raw).forEach(function (k) {
+        var key = keyOf(k);
+        var n = parseInt(raw[k], 10);
+        if (key && n > 0) out[key] = n;
+    });
+    return out;
+}
+
 var APICK_CHIBI = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="26" r="14" fill="#f6c7b2"/><path d="M20 24c1-9 7-14 12-14s11 5 12 14c-3-2-7-3-12-3s-9 1-12 3z" fill="#6b4a36"/><circle cx="27" cy="26" r="1.7" fill="#3a2a22"/><circle cx="37" cy="26" r="1.7" fill="#3a2a22"/><path d="M30 30.5c.8 1 3.2 1 4 0" stroke="#e08b90" stroke-width="1.3" fill="none" stroke-linecap="round"/><ellipse cx="23.5" cy="29" rx="2" ry="1.2" fill="#f3a3ab"/><ellipse cx="40.5" cy="29" rx="2" ry="1.2" fill="#f3a3ab"/><path d="M24 42c0-4 3.2-6 8-6s8 2 8 6v6H24z" fill="#8eb4ff"/><path d="M22 48h20v3.5a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 22 51.5z" fill="#6d94e6"/></svg>';
 
 function makeChibi(extraClass) {
@@ -163,6 +184,28 @@ function animadexThumb(raw) {
 
 function showName(tag) {
     return keyOf(tag).replace(/_/g, " ");
+}
+
+function fmtCount(n) {
+    n = Math.round(Number(n) || 0);
+    if (n >= 10000) {
+        var wan = n / 10000;
+        return (n >= 100000 ? String(Math.round(wan)) : wan.toFixed(1).replace(/\.0$/, "")) + "万";
+    }
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+    return String(n);
+}
+
+function rollStore(key, fallback) {
+    try {
+        var value = localStorage.getItem(key);
+        if (value) return value;
+    } catch (e) {}
+    return fallback;
+}
+
+function rollSave(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) {}
 }
 
 function openComboInViewer(combo) {
@@ -1004,14 +1047,14 @@ var APICK_ICO_EYE = "<svg viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"M1.4 8s2
 var APICK_ICO_EYE_OFF = "<svg viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"M2.2 8.2c1.5-2.4 3.4-3.6 5.8-3.6 1.3 0 2.5.4 3.6 1.1\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M13.8 7.6c.3.5.4.8.4 1.1 0 0-2.2 3.6-6.2 3.6-1.2 0-2.3-.3-3.3-.9\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><path d=\"M3.1 13.1 12.9 3.3\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>";
 
 function injectStyles() {
-    ["apick-styles-v1", "apick-styles-v2", "apick-styles-v3", "apick-styles-v4", "apick-styles-v5", "apick-styles-v6", "apick-styles-v7", "apick-styles-v8", "apick-styles-v9", "apick-styles-v10", "apick-styles-v11", "apick-styles-v12", "apick-styles-v13", "apick-styles-v14", "apick-styles-v15", "apick-styles-v16", "apick-styles-v17", "apick-styles-v18", "apick-styles-v19", "apick-styles-v20", "apick-styles-v21", "apick-styles-v22", "apick-styles-v23"].forEach(function (id) {
+    ["apick-styles-v1", "apick-styles-v2", "apick-styles-v3", "apick-styles-v4", "apick-styles-v5", "apick-styles-v6", "apick-styles-v7", "apick-styles-v8", "apick-styles-v9", "apick-styles-v10", "apick-styles-v11", "apick-styles-v12", "apick-styles-v13", "apick-styles-v14", "apick-styles-v15", "apick-styles-v16", "apick-styles-v17", "apick-styles-v18", "apick-styles-v19", "apick-styles-v20", "apick-styles-v21", "apick-styles-v22", "apick-styles-v23", "apick-styles-v24"].forEach(function (id) {
         var old = document.getElementById(id);
-        if (old && old.dataset.rev !== "23") old.remove();
+        if (old && old.dataset.rev !== "24") old.remove();
     });
-    if (document.getElementById("apick-styles-v23")) return;
+    if (document.getElementById("apick-styles-v24")) return;
     var s = document.createElement("style");
-    s.id = "apick-styles-v23";
-    s.dataset.rev = "23";
+    s.id = "apick-styles-v24";
+    s.dataset.rev = "24";
     s.textContent = [
         ".apick-host{overflow:hidden!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;}",
         ".apick-wrap{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;overflow:hidden;box-sizing:border-box;position:relative;",
@@ -1188,7 +1231,19 @@ function injectStyles() {
         ".apick-manage-person .apick-x{opacity:0;}",
         ".apick-manage-person:hover .apick-x{opacity:1;pointer-events:auto;}",
         ".apick-manage-fallback{z-index:100050;}",
-        ".apick-manage-who{margin-top:6px;font-size:11px;line-height:1.45;color:rgba(255,255,255,.72);word-break:break-word;}"
+        ".apick-manage-who{margin-top:6px;font-size:11px;line-height:1.45;color:rgba(255,255,255,.72);word-break:break-word;}",
+        ".apick-roll{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0;max-width:calc(100% - 16px);margin:0 8px 4px;}",
+        ".apick-roll select,.apick-roll button{border:0;border-radius:6px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:11px;font-weight:650;padding:2px 6px;cursor:pointer;max-width:100%;}",
+        ".apick-roll button{background:rgba(var(--anima-accent-rgb),.42);}",
+        ".apick-roll button:hover{background:rgba(var(--anima-accent-rgb),.68);}",
+        ".apick-roll button:disabled{opacity:.55;cursor:default;}",
+        ".apick-roll-fav{display:inline-flex;align-items:center;gap:4px;color:rgba(255,255,255,.78);font-size:11px;font-weight:650;cursor:pointer;}",
+        ".apick-roll-note{flex:1 0 100%;color:rgba(255,255,255,.48);font-size:10px;line-height:1.35;min-height:0;}",
+        ".apick-roll-note:empty{display:none;}",
+        ".apick-pin{position:absolute;bottom:4px;left:4px;z-index:3;width:18px;height:18px;border:0;border-radius:50%;padding:0;background:rgba(0,0,0,.62);color:#fff;font-size:10px;line-height:16px;cursor:pointer;opacity:0;pointer-events:none;}",
+        ".apick-chip:hover .apick-pin,.apick-chip.is-pinned .apick-pin{opacity:1;pointer-events:auto;}",
+        ".apick-chip.is-pinned .apick-pin{background:rgba(var(--anima-accent-rgb),.92);}",
+        ".apick-count{position:absolute;right:3px;bottom:3px;z-index:2;padding:0 3px;border-radius:4px;background:rgba(0,0,0,.62);color:#fff;font-size:9px;line-height:14px;pointer-events:none;}"
     ].join("");
     document.head.appendChild(s);
 }
@@ -1389,6 +1444,31 @@ function makeEye(title, onClick) {
     return eye;
 }
 
+function makePin(title, onClick) {
+    var pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "apick-pin";
+    pin.textContent = "钉";
+    pin.title = title;
+    pin.setAttribute("aria-label", title);
+    pin.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        holdThumbHover();
+    });
+    pin.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    });
+    pin.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        holdThumbHover();
+        onClick();
+    });
+    return pin;
+}
+
 if (!window.__apickComboWatch) {
     window.__apickComboWatch = true;
     window.animaPublishArtistCombos = function (combos) {
@@ -1520,6 +1600,8 @@ app.registerExtension({
             if (typeof p.seeded !== "boolean") p.seeded = false;
             if (!p.weights || typeof p.weights !== "object") p.weights = {};
             if (!p.hidden || typeof p.hidden !== "object") p.hidden = {};
+            if (!p.pins || typeof p.pins !== "object") p.pins = {};
+            if (!p.counts || typeof p.counts !== "object") p.counts = {};
             return p;
         };
 
@@ -1560,7 +1642,9 @@ app.registerExtension({
                 seeded: seeded,
                 extra: Array.isArray(src.extra) ? src.extra : [],
                 weights: cleanWeightMap(src.weights),
-                hidden: cleanHiddenMap(src.hidden)
+                hidden: cleanHiddenMap(src.hidden),
+                pins: cleanPinMap(src.pins),
+                counts: cleanCountMap(src.counts)
             };
             this._apStripSig = "";
             this._apRosterSig = "";
@@ -1583,7 +1667,9 @@ app.registerExtension({
                 combo: p.combo || "",
                 seeded: !!p.seeded,
                 weights: p.weights,
-                hidden: p.hidden
+                hidden: p.hidden,
+                pins: p.pins,
+                counts: p.counts
             };
             this.properties.picker = data;
             if (p.extra) data.extra = p.extra;
@@ -1594,7 +1680,9 @@ app.registerExtension({
                 combo: data.combo,
                 seeded: data.seeded,
                 weights: data.weights,
-                hidden: data.hidden
+                hidden: data.hidden,
+                pins: data.pins,
+                counts: data.counts
             });
             var w = this._apWidgets();
             if (w.tags && w.tags.value !== text) w.tags.value = text;
@@ -1621,8 +1709,20 @@ app.registerExtension({
             Object.keys(p.hidden || {}).forEach(function (k) {
                 if (keep[k] && p.hidden[k]) hidden[k] = 1;
             });
+            var pins = {};
+            Object.keys(p.pins || {}).forEach(function (k) {
+                if (keep[k] && p.pins[k]) pins[k] = 1;
+            });
+            var counts = {};
+            Object.keys(p.counts || {}).forEach(function (k) {
+                if (!keep[k]) return;
+                var n = parseInt(p.counts[k], 10);
+                if (n > 0) counts[k] = n;
+            });
             p.weights = weights;
             p.hidden = hidden;
+            p.pins = pins;
+            p.counts = counts;
         };
 
         nodeType.prototype._apOutputText = function () {
@@ -1649,7 +1749,9 @@ app.registerExtension({
                 var k = keyOf(t);
                 var w = p.weights && p.weights[k];
                 var h = p.hidden && p.hidden[k] ? "h" : "";
-                return k + (w ? "=" + w : "") + h;
+                var pin = p.pins && p.pins[k] ? "p" : "";
+                var c = p.counts && p.counts[k] ? "c" + p.counts[k] : "";
+                return k + (w ? "=" + w : "") + h + pin + c;
             });
             return "s:" + (this._apFavReady ? "1" : "0") + ":" + bits.join("|");
         };
@@ -1807,6 +1909,9 @@ app.registerExtension({
 
         nodeType.prototype._apIndexKnown = function (adex) {
             var known = {};
+            var self = this;
+            this._apAdexThumb = {};
+            this._apAdexKeys = {};
             function add(tag, info, source) {
                 var t = normTag(tag);
                 var key = keyOf(t);
@@ -1817,6 +1922,10 @@ app.registerExtension({
                     cn: cleanCn(info && info.cn),
                     source: source || "danbooru"
                 };
+                if (source === "animadex") {
+                    self._apAdexKeys[key] = 1;
+                    if (row.thumb && !self._apAdexThumb[key]) self._apAdexThumb[key] = row.thumb;
+                }
                 var cur = known[key];
                 if (!cur) { known[key] = row; return; }
                 if (!cur.thumb && row.thumb) { cur.thumb = row.thumb; cur.source = row.source; }
@@ -2065,6 +2174,225 @@ app.registerExtension({
             this._apRender();
         };
 
+        nodeType.prototype._apRollSay = function (text) {
+            if (!this._apRollNote) return;
+            this._apRollNote.textContent = text || "";
+        };
+
+        nodeType.prototype._apRollWant = function () {
+            var value = this._apRollCountEl ? this._apRollCountEl.value : rollStore("apick_roll_count", "2");
+            if (value === "rand") return 2 + Math.floor(Math.random() * 4);
+            var n = parseInt(value, 10);
+            if (!n || n < 1) n = 2;
+            if (n > 5) n = 5;
+            return n;
+        };
+
+        nodeType.prototype._apRollFavOnly = function () {
+            if (this._apRollFavEl) return !!this._apRollFavEl.checked;
+            return rollStore("apick_roll_fav", "0") === "1";
+        };
+
+        nodeType.prototype._apRollFavKeys = function () {
+            var keys = [];
+            var seen = {};
+            function add(map) {
+                Object.keys(map || {}).forEach(function (k) {
+                    var key = keyOf(k);
+                    if (!key || seen[key]) return;
+                    seen[key] = 1;
+                    keys.push(key);
+                });
+            }
+            var sites = this._apSiteFav || {};
+            add(sites.danbooru);
+            add(sites.gelbooru);
+            add(this._apAdexKeys);
+            if (!keys.length) add(this._apFav);
+            return keys;
+        };
+
+        nodeType.prototype._apTogglePin = function (tag) {
+            var p = this._apEnsure();
+            var k = keyOf(tag);
+            if (!k) return;
+            if (!p.pins) p.pins = {};
+            if (p.pins[k]) delete p.pins[k];
+            else p.pins[k] = 1;
+            this._apStripSig = "";
+            this._apWrite(true);
+            this._apRenderStrip();
+        };
+
+        nodeType.prototype._apRollThumb = function (tag, hint) {
+            var k = keyOf(tag);
+            var sites = this._apSiteFav || {};
+            var d = sites.danbooru && sites.danbooru[k];
+            var g = sites.gelbooru && sites.gelbooru[k];
+            var dn = (this._apSiteFavN && this._apSiteFavN.danbooru) || 0;
+            var gn = (this._apSiteFavN && this._apSiteFavN.gelbooru) || 0;
+            if (d && d.thumb && g && g.thumb) {
+                var pick = dn >= gn ? d : g;
+                return { thumb: pick.thumb, cn: pick.cn || "", source: pick === g ? "gelbooru" : "danbooru" };
+            }
+            if (d && d.thumb) return { thumb: d.thumb, cn: d.cn || "", source: "danbooru" };
+            if (g && g.thumb) return { thumb: g.thumb, cn: g.cn || "", source: "gelbooru" };
+            var adex = (hint && hint.thumb) || (this._apAdexThumb && this._apAdexThumb[k]) || "";
+            return { thumb: adex, cn: (hint && hint.cn) || "", source: "animadex" };
+        };
+
+        nodeType.prototype._apFillRollThumbs = function (tags) {
+            var self = this;
+            (tags || []).forEach(function (tag) {
+                var p = self._apEnsure();
+                var item = null;
+                (p.roster || []).forEach(function (row) {
+                    if (!item && keyOf(row.tag) === keyOf(tag)) item = row;
+                });
+                if (!item || item.thumb) return;
+                var q = keyOf(tag);
+                fetch("/danbooru_anima/animadex_search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ mode: "artists", query: q, page: 1, sort: "count" })
+                }).then(function (r) { return r.json(); }).then(function (d) {
+                    var list = (d && d.results) || [];
+                    var hit = null;
+                    list.forEach(function (row) {
+                        if (hit) return;
+                        if (keyOf(row.slug || row.trigger || row.name || "") === q) hit = row;
+                    });
+                    if (!hit || !hit.thumb_url || item.thumb) return;
+                    item.thumb = hit.thumb_url;
+                    item.source = "animadex";
+                    self._apStripSig = "";
+                    self._apRosterSig = "";
+                    self._apWrite(false);
+                    self._apRender();
+                }).catch(function () {});
+            });
+        };
+
+        nodeType.prototype._apApplyRoll = function (artists, note) {
+            var p = this._apEnsure();
+            var self = this;
+            var tags = [];
+            var seen = {};
+            (p.selected || []).forEach(function (t) {
+                if (!(p.pins && p.pins[keyOf(t)])) return;
+                var tag = normTag(t);
+                var k = keyOf(tag);
+                if (!k || seen[k]) return;
+                seen[k] = 1;
+                tags.push(tag);
+            });
+            (artists || []).forEach(function (a) {
+                var tag = animaArtistTag(a && (a.tag || a)) || normTag(a && (a.tag || a));
+                var k = keyOf(tag);
+                if (!k || seen[k]) return;
+                seen[k] = 1;
+                var face = self._apRollThumb(tag, a);
+                var item = self._apItem(tag, { thumb: face.thumb, cn: (a && a.cn) || face.cn, source: face.source });
+                var have = null;
+                (p.roster || []).forEach(function (row) {
+                    if (!have && keyOf(row.tag) === k) have = row;
+                });
+                if (!have) p.roster.push(item);
+                else if (item.thumb && (!have.thumb || face.source === "danbooru" || face.source === "gelbooru")) {
+                    have.thumb = item.thumb;
+                    have.source = item.source || have.source;
+                    if (!have.cn && item.cn) have.cn = item.cn;
+                }
+                if (!p.counts) p.counts = {};
+                var n = parseInt(a && a.count, 10);
+                if (n > 1) p.counts[k] = n;
+                else delete p.counts[k];
+                tags.push(tag);
+            });
+            for (var i = tags.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var tmp = tags[i];
+                tags[i] = tags[j];
+                tags[j] = tmp;
+            }
+            p.selected = tags;
+            p.weights = {};
+            p.hidden = {};
+            p.combo = "";
+            this._apRollRecent = this._apRollRecent || [];
+            tags.forEach(function (t) { self._apRollRecent.push(keyOf(t)); });
+            if (this._apRollRecent.length > 40) this._apRollRecent = this._apRollRecent.slice(-40);
+            this._apRosterSig = "";
+            this._apStripSig = "";
+            this._apWrite(true);
+            this._apRender();
+            this._apRollSay(note || "");
+            this._apFillRollThumbs(tags);
+        };
+
+        nodeType.prototype._apRoll = function () {
+            var self = this;
+            if (this._apRolling) return;
+            var want = this._apRollWant();
+            var p = this._apEnsure();
+            var pinCount = 0;
+            (p.selected || []).forEach(function (t) {
+                if (p.pins && p.pins[keyOf(t)]) pinCount += 1;
+            });
+            if (pinCount >= want) {
+                this._apApplyRoll([], pinCount > want ? T("钉住的人比个数多，这次只打乱顺序") : T("钉住的人还在，这次只打乱顺序"));
+                return;
+            }
+            var skip = {};
+            var recent = {};
+            (p.selected || []).forEach(function (t) {
+                var k = keyOf(t);
+                if (!k) return;
+                if (p.pins && p.pins[k]) skip[k] = 1;
+                else recent[k] = 1;
+            });
+            (this._apRollRecent || []).forEach(function (k) { if (k) recent[k] = 1; });
+            var body = {
+                source: "both",
+                count: want - pinCount,
+                skip: Object.keys(skip),
+                recent: Object.keys(recent),
+                fav_only: this._apRollFavOnly(),
+                favs: this._apRollFavOnly() ? this._apRollFavKeys() : []
+            };
+            this._apRolling = true;
+            if (this._apRollBtn) {
+                this._apRollBtn.disabled = true;
+                this._apRollBtn.textContent = T("抽样中");
+            }
+            this._apRollSay("");
+            var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+            var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
+            var opts = {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            };
+            if (ctrl) opts.signal = ctrl.signal;
+            fetch("/danbooru_anima/artist_roll", opts).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d || !d.success) {
+                    self._apRollSay((d && d.error) || T("这次没有抽到画师"));
+                    return;
+                }
+                self._apApplyRoll(d.artists || [], d.note || "");
+            }).catch(function (err) {
+                if (err && err.name === "AbortError") self._apRollSay(T("抽样太慢，已停下。再点一次。"));
+                else self._apRollSay(T("这次没有抽到画师"));
+            }).then(function () {
+                clearTimeout(timer);
+                self._apRolling = false;
+                if (self._apRollBtn) {
+                    self._apRollBtn.disabled = false;
+                    self._apRollBtn.textContent = T("随机");
+                }
+            });
+        };
+
         nodeType.prototype._apBuild = function () {
             injectStyles();
             var self = this;
@@ -2162,6 +2490,42 @@ app.registerExtension({
                 self._apClearOut();
             });
             outLabel.appendChild(clearOut);
+            var roll = document.createElement("div");
+            roll.className = "apick-roll";
+            var rollBtn = document.createElement("button");
+            rollBtn.type = "button";
+            rollBtn.textContent = T("随机");
+            rollBtn.title = T("只抽帖子数至少 1000 的画师。D站用 Animadex 已经统计好的数，G站用本地帖子数，合在一起抽。人多的更容易抽到。");
+            rollBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                self._apRoll();
+            });
+            var rollCount = document.createElement("select");
+            rollCount.title = T("抽几个。随机个数会在 2 到 5 之间");
+            [["2", "2"], ["rand", "随机个数"], ["1", "1"], ["3", "3"], ["4", "4"], ["5", "5"]].forEach(function (pair) {
+                var opt = document.createElement("option");
+                opt.value = pair[0];
+                opt.textContent = pair[0] === "rand" ? T(pair[1]) : pair[1];
+                rollCount.appendChild(opt);
+            });
+            rollCount.value = rollStore("apick_roll_count", "2");
+            if (!rollCount.value) rollCount.value = "2";
+            rollCount.addEventListener("change", function () { rollSave("apick_roll_count", rollCount.value); });
+            var rollFav = document.createElement("label");
+            rollFav.className = "apick-roll-fav";
+            var rollFavBox = document.createElement("input");
+            rollFavBox.type = "checkbox";
+            rollFavBox.checked = rollStore("apick_roll_fav", "0") === "1";
+            rollFavBox.addEventListener("change", function () { rollSave("apick_roll_fav", rollFavBox.checked ? "1" : "0"); });
+            rollFav.appendChild(rollFavBox);
+            rollFav.appendChild(document.createTextNode(T("只抽收藏")));
+            var rollNote = document.createElement("div");
+            rollNote.className = "apick-roll-note";
+            roll.appendChild(rollBtn);
+            roll.appendChild(rollCount);
+            roll.appendChild(rollFav);
+            roll.appendChild(rollNote);
             var strip = document.createElement("div");
             strip.className = "apick-strip";
             strip.title = T("拖动可调整顺序");
@@ -2177,6 +2541,7 @@ app.registerExtension({
             wrap.appendChild(comboLabel);
             wrap.appendChild(combos);
             wrap.appendChild(outLabel);
+            wrap.appendChild(roll);
             wrap.appendChild(strip);
             wrap.appendChild(listLabel);
             wrap.appendChild(grid);
@@ -2194,6 +2559,10 @@ app.registerExtension({
             this._apComboFacesOff = false;
             try { this._apComboShut = localStorage.getItem("apick_combo_shut") === "1"; } catch (e) {}
             try { this._apComboFacesOff = localStorage.getItem("apick_combo_faces") === "0"; } catch (e2) {}
+            this._apRollBtn = rollBtn;
+            this._apRollCountEl = rollCount;
+            this._apRollFavEl = rollFavBox;
+            this._apRollNote = rollNote;
             this._apStrip = strip;
             this._apGrid = grid;
             this._apFoot = foot;
@@ -2259,6 +2628,8 @@ app.registerExtension({
             var self = this;
             if (self._apLoading) return;
             self._apLoading = true;
+            self._apSiteFav = { danbooru: {}, gelbooru: {} };
+            self._apSiteFavN = { danbooru: 0, gelbooru: 0 };
             Promise.all([
                 fetch("/danbooru_anima/favorites?cats=artists").then(function (r) { return r.json(); }).catch(function () { return null; }),
                 fetch("/gelbooru_anima/favorites?cats=artists").then(function (r) { return r.json(); }).catch(function () { return null; }),
@@ -2289,6 +2660,10 @@ app.registerExtension({
                             source: source,
                             joined: joinAt++
                         };
+                        if ((source === "danbooru" || source === "gelbooru") && self._apSiteFav && self._apSiteFav[source] && !self._apSiteFav[source][key]) {
+                            self._apSiteFav[source][key] = { tag: tag, thumb: info.thumb || "", cn: cleanCn(info.cn) };
+                            self._apSiteFavN[source] += 1;
+                        }
                         var cur = map[key];
                         if (!cur) { map[key] = row; return; }
                         if (!cur.thumb && row.thumb) cur.thumb = row.thumb;
@@ -2645,7 +3020,7 @@ app.registerExtension({
                 strip._apSort = window.Sortable.create(strip, {
                     animation: 140,
                     draggable: ".apick-chip",
-                    filter: ".apick-x, .apick-eye",
+                    filter: ".apick-x, .apick-eye, .apick-pin",
                     preventOnFilter: true,
                     forceFallback: true,
                     fallbackOnBody: true,
@@ -2798,9 +3173,19 @@ app.registerExtension({
                 var chip = document.createElement("div");
                 chip.className = "apick-chip" + (hidden ? " is-hidden" : "");
                 chip.dataset.tag = item.tag;
-                chip.title = T("拖动可调整顺序");
+                var cnt = p.counts && p.counts[keyOf(tag)];
+                var pinned = !!(p.pins && p.pins[keyOf(tag)]);
+                chip.title = showName(item.tag) + (cnt ? (" · " + T("帖子") + " " + cnt) : "") + " · " + T("拖动可调整顺序");
+                if (pinned) chip.classList.add("is-pinned");
                 var face = makeFace(item, { noSiteMenu: true });
                 face.appendChild(makeEye(hidden ? T("显示这个画师") : T("暂时隐藏"), function () { self._apToggleHide(item.tag); }));
+                face.appendChild(makePin(pinned ? T("取消钉住") : T("钉住这位画师"), function () { self._apTogglePin(item.tag); }));
+                if (cnt) {
+                    var badge = document.createElement("span");
+                    badge.className = "apick-count";
+                    badge.textContent = fmtCount(cnt);
+                    face.appendChild(badge);
+                }
                 var eye = face.querySelector(".apick-eye");
                 if (eye && hidden) eye.innerHTML = APICK_ICO_EYE_OFF;
                 face.appendChild(makeX(T("移出这次输出"), function () { self._apDropOut(item.tag); }));
@@ -2813,7 +3198,7 @@ app.registerExtension({
                     window.animaBindChipFlyout(chip, {
                         hover: false,
                         rightClick: true,
-                        ignore: ".apick-x, .apick-eye",
+                        ignore: ".apick-x, .apick-eye, .apick-pin",
                         getWeight: function () { return self._apWeightOf(item.tag); },
                         setWeight: function (nw) { self._apSetWeight(item.tag, nw); }
                     });

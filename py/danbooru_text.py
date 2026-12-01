@@ -48,6 +48,32 @@ _status_by_id = {}
 _edited_by_id = {}
 _passthrough_gen = {}  # {unique_id: current_generation_number}
 
+def _remember_passthrough_output(extra_pnginfo, unique_id, output):
+    """把这一次真正送出去的字符串写进图片里的工作流，方便查看器读。不改输入/内容开关。"""
+    if not output or unique_id is None:
+        return
+    try:
+        if isinstance(extra_pnginfo, list) and extra_pnginfo:
+            workflow = extra_pnginfo[0].get("workflow")
+        elif isinstance(extra_pnginfo, dict):
+            workflow = extra_pnginfo.get("workflow")
+        else:
+            workflow = None
+        if not workflow or "nodes" not in workflow:
+            return
+        uid = str(unique_id)
+        for node in workflow["nodes"]:
+            if str(node.get("id")) != uid:
+                continue
+            wv = node.get("widgets_values", [])
+            while len(wv) < 3:
+                wv.append("")
+            wv[2] = output
+            node["widgets_values"] = wv
+            break
+    except Exception:
+        pass
+
 class DanbooruTextPassthrough:
     @classmethod
     def INPUT_TYPES(cls):
@@ -81,50 +107,38 @@ class DanbooruTextPassthrough:
         print(f"[Anima] passthrough uid={unique_id} use_input={use_input_text} text_len={len(text)} pt_len={len(prompt_text)} out_len={len(output)} out_head={repr(output[:60])}")
         if use_input_text and text:
             prompt_text = text
-        # 写回 widgets_values 到 extra_pnginfo（确保图片元数据保存提示词）
-        if output and unique_id is not None:
-            try:
-                extra_pnginfo = kwargs.get("extra_pnginfo")
-                if isinstance(extra_pnginfo, list) and extra_pnginfo:
-                    workflow = extra_pnginfo[0].get("workflow")
-                elif isinstance(extra_pnginfo, dict):
-                    workflow = extra_pnginfo.get("workflow")
-                else:
-                    workflow = None
-                if workflow and "nodes" in workflow:
-                    uid = str(unique_id)
-                    for node in workflow["nodes"]:
-                        if str(node.get("id")) == uid:
-                            wv = node.get("widgets_values", [])
-                            while len(wv) < 3:
-                                wv.append("")
-                            wv[0] = False
-                            wv[2] = output
-                            node["widgets_values"] = wv
-                            break
-            except Exception:
-                pass
         if unique_id:
-            _passthrough_gen[unique_id] = _passthrough_gen.get(unique_id, 0) + 1
-            my_gen = _passthrough_gen[unique_id]
-            key = (unique_id, my_gen)
+            uid = str(unique_id)
+            _passthrough_gen[uid] = _passthrough_gen.get(uid, 0) + 1
+            my_gen = _passthrough_gen[uid]
+            key = (uid, my_gen)
             _status_by_id[key] = "paused"
             try:
-                PromptServer.instance.send_sync("db-pt-show-continue", {"node_id": unique_id, "text": output, "gen": my_gen})
+                PromptServer.instance.send_sync("db-pt-show-continue", {"node_id": uid, "text": output, "gen": my_gen})
                 import comfy.model_management
                 while _status_by_id.get(key) == "paused":
                     # 暂停时也要认队列中断，否则这个等待会把执行线程一直占住
                     comfy.model_management.throw_exception_if_processing_interrupted()
                     time.sleep(0.1)
-                if key in _edited_by_id:
-                    output = _edited_by_id[key]
+                edited = _edited_by_id.get(key)
+                # 输入模式以这次收到的上游为准。内容框里留下的旧词不能盖回去。
+                # 只有暂停后点了确认，才允许改这一次的输出。
+                if isinstance(edited, dict):
+                    replace = edited.get("replace")
+                    if replace is None:
+                        replace = not use_input_text
+                    if replace and isinstance(edited.get("text"), str):
+                        output = edited.get("text")
+                elif isinstance(edited, str) and not use_input_text:
+                    output = edited
             finally:
                 _edited_by_id.pop(key, None)
                 _status_by_id.pop(key, None)
                 try:
-                    PromptServer.instance.send_sync("db-pt-hide-continue", {"node_id": unique_id, "gen": my_gen})
+                    PromptServer.instance.send_sync("db-pt-hide-continue", {"node_id": uid, "gen": my_gen})
                 except Exception:
                     pass
+        _remember_passthrough_output(kwargs.get("extra_pnginfo"), unique_id, output)
         return (output,)
 
 
@@ -264,10 +278,19 @@ def register_weilin_routes():
         node_id = request.match_info["node_id"].strip()
         data = await request.json()
         edited_text = data.get("text", "")
+        if not isinstance(edited_text, str):
+            edited_text = "" if edited_text is None else str(edited_text)
         gen = data.get("gen", 0)
-        key = (node_id, gen)
+        try:
+            gen = int(gen)
+        except (TypeError, ValueError):
+            gen = 0
+        replace = data.get("replace", None)
+        if replace is not None:
+            replace = bool(replace)
+        key = (str(node_id), gen)
         if key in _status_by_id:
-            _edited_by_id[key] = edited_text
+            _edited_by_id[key] = {"text": edited_text, "replace": replace}
             _status_by_id[key] = "continue"
         return web.json_response({"status": "ok"})
 

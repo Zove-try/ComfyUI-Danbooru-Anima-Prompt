@@ -6,9 +6,8 @@ import { app } from "/scripts/app.js";
 // 堵住时，这些点击要等加载完才序列化，读到的是当时的 live widget，于是一整批
 // 都变成最后一张图。这里在点击时压栈，序列化时弹出并写回 prompt。
 (function installAnimaQueueSnapshot() {
-    if (app.__animaQueueSnapV >= 3) return;
-
-    var SNAP_V = 3;
+    var SNAP_V = 4;
+    if (app.__animaQueueSnapV >= SNAP_V) return;
     var TARGET = { DanbooruBrowser: 1, GelbooruBrowser: 1 };
     var KEYS = ["selection_data", "_tag_fusion", "node_settings"];
     var snaps = [];
@@ -203,6 +202,43 @@ import { app } from "/scripts/app.js";
         }
     }
 
+    function queueEachPlans(baseSnap) {
+        var nodes = browserNodes();
+        var lists = [];
+        var n = 0;
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            if (!node || typeof node._animaQueueEachList !== "function") continue;
+            var payloads = null;
+            try { payloads = node._animaQueueEachList(); } catch (e) { payloads = null; }
+            if (!payloads || payloads.length < 2) continue;
+            var clean = [];
+            for (var j = 0; j < payloads.length; j++) {
+                if (typeof payloads[j] === "string" && payloads[j]) clean.push(payloads[j]);
+            }
+            if (clean.length < 2) continue;
+            lists.push({ id: String(node.id), payloads: clean });
+            if (clean.length > n) n = clean.length;
+        }
+        if (!lists.length || n < 2) return null;
+        var plans = [];
+        for (var p = 0; p < n; p++) {
+            var snap = cloneSnap(baseSnap);
+            for (var L = 0; L < lists.length; L++) {
+                var list = lists[L];
+                var rec = snap[list.id];
+                if (!rec) {
+                    rec = {};
+                    snap[list.id] = rec;
+                }
+                var idx = p < list.payloads.length ? p : list.payloads.length - 1;
+                rec.selection_data = list.payloads[idx];
+            }
+            plans.push(snap);
+        }
+        return plans;
+    }
+
     function getBatchCount(args) {
         var n;
         if (args.length >= 2 && (typeof args[1] === "number" || typeof args[1] === "string")) {
@@ -228,8 +264,25 @@ import { app } from "/scripts/app.js";
         app.queuePrompt = async function animaQueueSnapQP() {
             armAll();
             var batchCount = getBatchCount(arguments);
-            var snap = captureLive();
-            for (var i = 0; i < batchCount; i++) snaps.push(cloneSnap(snap));
+            var base = captureLive();
+            var plans = queueEachPlans(base);
+            if (plans && plans.length > 1) {
+                var opts = arguments.length >= 3 ? arguments[2] : {};
+                var number = arguments[0];
+                var last = null;
+                for (var i = 0; i < plans.length; i++) {
+                    snaps.push(plans[i]);
+                    depth++;
+                    try {
+                        last = await origQP.call(this, number, 1, opts);
+                    } finally {
+                        depth--;
+                        if (depth === 0) snaps.length = 0;
+                    }
+                }
+                return last;
+            }
+            for (var b = 0; b < batchCount; b++) snaps.push(cloneSnap(base));
             depth++;
             try {
                 return await origQP.apply(this, arguments);

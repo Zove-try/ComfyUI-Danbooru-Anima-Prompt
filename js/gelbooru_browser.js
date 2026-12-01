@@ -1,7 +1,7 @@
 import { app } from "/scripts/app.js";
 import "./00_anima_i18n.js";
 import { $el } from "/scripts/ui.js";
-import "./00_anima_queue_snapshot.js?v=3";
+import "./00_anima_queue_snapshot.js?v=4";
 import "./00_anima_theme.js";
 import "./00_anima_fav_grid.js";
 import "./anima_collapse_outputs.js";
@@ -972,7 +972,7 @@ if (typeof window.clampPopup !== "function") {
 
                 let _page = 1, _results = [], _dumpLeft = null, _selectedPost = null, _totalPages = 0, _usePid = false;
                 let _activeRatings = new Set(_storedRatings), _sortOrder = _storedSort;
-                let _multiEnabled = false, _multiSelected = new Set();
+                let _multiEnabled = false, _queueEach = false, _multiSelected = new Set(), _gelSnaps = new Map();
                 let _tagFusionEnabled = false, _fusionActiveSlot = 1;
                 let _fusionSlots = { 1: new Set(), 2: new Set(), 3: new Set() };
                 let _sync12 = false;
@@ -992,6 +992,42 @@ if (typeof window.clampPopup !== "function") {
                         }
                     } catch(e3) {}
                     node.isChanged = true;
+                }
+                function _saveGelQueueEach() {
+                    try {
+                        const w = node.widgets?.find(x => x.name === "node_settings");
+                        if (!w) return;
+                        let s = {};
+                        try { s = JSON.parse(w.value || "{}") || {}; } catch (e2) { s = {}; }
+                        s.queue_each_enabled = !!_queueEach;
+                        w.value = JSON.stringify(s);
+                        node.isChanged = true;
+                    } catch (e) {}
+                }
+                function _rememberGel(post) {
+                    if (!post || post.id == null) return;
+                    var g = _tagCache[post.id] || post.classified || null;
+                    var one = {
+                        id: post.id,
+                        tags: _filterBlacklist(post.tags || ""),
+                        file_url: post.file_url || "",
+                        sample_url: post.sample_url || "",
+                        preview_url: post.preview_url || ""
+                    };
+                    if (g && typeof g === "object" && Object.keys(g).length) one.groups = g;
+                    _gelSnaps.set(String(post.id), one);
+                }
+                function _toggleGelPick(post) {
+                    var pid = String(post.id);
+                    if (_multiSelected.has(pid)) {
+                        _multiSelected.delete(pid);
+                        _gelSnaps.delete(pid);
+                    } else {
+                        _multiSelected.add(pid);
+                        _rememberGel(post);
+                    }
+                    updateSelectedBar();
+                    renderGrid();
                 }
                 function _readPortsCollapsed() {
                     try {
@@ -1174,14 +1210,62 @@ if (typeof window.clampPopup !== "function") {
                     filterBar.appendChild(btn);
                 });
                 const multiBtn = $el("span", { textContent:animaTxt("☐多选"), style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",color:"#aaa",userSelect:"none",marginLeft:"auto" },
-                    onclick: () => { _multiEnabled=!_multiEnabled; multiBtn.textContent=_multiEnabled?animaTxt("☑多选(开)"):animaTxt("☐多选"); _multiSelected.clear(); if(_multiEnabled){_tagFusionEnabled=false;fusionBtn.textContent=animaTxt("🔀分序号");fusionBar.style.display="none";_fusionSlots={1:new Set(),2:new Set(),3:new Set()};writeFusionWidget();} _selectedPost=null; updateSelectedBar(); renderGrid(); } });
+                    onclick: () => {
+                        if (_multiEnabled && !_queueEach) {
+                            _multiEnabled = false;
+                            _multiSelected.clear();
+                            _gelSnaps.clear();
+                        } else {
+                            _queueEach = false;
+                            _multiEnabled = true;
+                            _tagFusionEnabled = false;
+                            fusionBtn.textContent = animaTxt("🔀分序号");
+                            fusionBar.style.display = "none";
+                            _fusionSlots = {1:new Set(),2:new Set(),3:new Set()};
+                            writeFusionWidget();
+                            _multiSelected.clear();
+                            _gelSnaps.clear();
+                        }
+                        _selectedPost = null;
+                        multiBtn.textContent = (_multiEnabled && !_queueEach) ? animaTxt("☑多选(开)") : animaTxt("☐多选");
+                        eachBtn.textContent = animaTxt("☐逐张");
+                        _saveGelQueueEach();
+                        updateSelectedBar();
+                        renderGrid();
+                    } });
+                const eachBtn = $el("span", { textContent:animaTxt("☐逐张"), title:animaTxt("选中几张，点一次运行，按顺序各排一个任务。每次只出这一张和它自己的标签。"), style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",color:"#aaa",userSelect:"none",marginLeft:"4px" },
+                    onclick: () => {
+                        if (_queueEach) {
+                            _queueEach = false;
+                            _multiEnabled = false;
+                            _multiSelected.clear();
+                            _gelSnaps.clear();
+                        } else {
+                            _queueEach = true;
+                            _multiEnabled = true;
+                            _tagFusionEnabled = false;
+                            fusionBtn.textContent = animaTxt("🔀分序号");
+                            fusionBar.style.display = "none";
+                            _fusionSlots = {1:new Set(),2:new Set(),3:new Set()};
+                            writeFusionWidget();
+                            _multiSelected.clear();
+                            _gelSnaps.clear();
+                            _selectedPost = null;
+                        }
+                        multiBtn.textContent = (_multiEnabled && !_queueEach) ? animaTxt("☑多选(开)") : animaTxt("☐多选");
+                        eachBtn.textContent = _queueEach ? animaTxt("☑逐张(开)") : animaTxt("☐逐张");
+                        _saveGelQueueEach();
+                        updateSelectedBar();
+                        renderGrid();
+                    } });
                 // 分序号融合按钮
                 const fusionBtn = $el("span", { textContent:animaTxt("🔀分序号"), style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",color:"#aaa",userSelect:"none",marginLeft:"4px" },
-                    onclick: () => { _tagFusionEnabled=!_tagFusionEnabled; fusionBtn.textContent=_tagFusionEnabled?animaTxt("🔀融合(开)"):animaTxt("🔀分序号"); if(_tagFusionEnabled){_multiEnabled=false;multiBtn.textContent=animaTxt("☐多选");_multiSelected.clear();_selectedPost=null;_fusionSlots={1:new Set(),2:new Set(),3:new Set()};_fusionActiveSlot=1;const sw=node.widgets?.find(w=>w.name==="selection_data");if(sw)sw.value="";writeFusionWidget();} else { const fw=node.widgets?.find(w=>w.name==="_tag_fusion"); if(fw)fw.value="{}"; } fusionBar.style.display=_tagFusionEnabled?"flex":"none"; updateSelectedBar(); updateSlotBtnStyles(); renderGrid(); } });
+                    onclick: () => { _tagFusionEnabled=!_tagFusionEnabled; fusionBtn.textContent=_tagFusionEnabled?animaTxt("🔀融合(开)"):animaTxt("🔀分序号"); if(_tagFusionEnabled){_queueEach=false;_multiEnabled=false;multiBtn.textContent=animaTxt("☐多选");eachBtn.textContent=animaTxt("☐逐张");_multiSelected.clear();_gelSnaps.clear();_selectedPost=null;_fusionSlots={1:new Set(),2:new Set(),3:new Set()};_fusionActiveSlot=1;const sw=node.widgets?.find(w=>w.name==="selection_data");if(sw)sw.value="";writeFusionWidget();_saveGelQueueEach();} else { const fw=node.widgets?.find(w=>w.name==="_tag_fusion"); if(fw)fw.value="{}"; } fusionBar.style.display=_tagFusionEnabled?"flex":"none"; updateSelectedBar(); updateSlotBtnStyles(); renderGrid(); } });
                 filterBar.appendChild(fusionBtn);
                 const favBtn = $el("span", { textContent:"⭐收藏", style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",color:"#fbbf24",userSelect:"none" }, onclick:showFavPopup });
                 const setBtn = $el("span", { textContent:"⚙️", style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)",color:"#aaa",userSelect:"none" }, onclick:showSettingsPopup });
                 filterBar.appendChild(multiBtn);
+                filterBar.appendChild(eachBtn);
                 filterBar.appendChild(favBtn);
                 filterBar.appendChild(setBtn);
                 // ⊘ 排除图片开关
@@ -1440,7 +1524,7 @@ if (typeof window.clampPopup !== "function") {
                 // Selected bar
                 const selectedBar = $el("div", { style: { display:"none",padding:"6px 10px",borderTop:"1px solid var(--anima-line)",background:"linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)",flexShrink:0,alignItems:"center",gap:"8px" } });
                 const selectedLabel = $el("span", { style: { fontSize:"12px",color:"var(--anima-accent-soft)" } });
-                const clearBtn = $el("span", { textContent:"✕清除", style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"#f87171",color:"#fff",userSelect:"none" }, onclick: ()=>{_selectedPost=null;_multiSelected.clear();_fusionSlots={1:new Set(),2:new Set(),3:new Set()};const sw=node.widgets?.find(w=>w.name==="selection_data");if(sw)sw.value="";updateSlotBtnStyles();writeFusionWidget();updateSelectedBar();renderGrid();} });
+                const clearBtn = $el("span", { textContent:"✕清除", style: { padding:"2px 10px",borderRadius:"3px",cursor:"pointer",fontSize:"12px",background:"#f87171",color:"#fff",userSelect:"none" }, onclick: ()=>{_selectedPost=null;_multiSelected.clear();_gelSnaps.clear();_fusionSlots={1:new Set(),2:new Set(),3:new Set()};const sw=node.widgets?.find(w=>w.name==="selection_data");if(sw)sw.value="";updateSlotBtnStyles();writeFusionWidget();updateSelectedBar();renderGrid();} });
                 selectedBar.appendChild(selectedLabel); selectedBar.appendChild(clearBtn);
                 container.appendChild(selectedBar);
 
@@ -1680,7 +1764,7 @@ if (typeof window.clampPopup !== "function") {
 
                         if (_multiEnabled) {
                             const pid = String(post.id);
-                            const cb = $el("input", { type:"checkbox",checked:isMultiSelected, style: { position:"absolute",top:"26px",left:"3px",width:"16px",height:"16px",cursor:"pointer",zIndex:3 }, onclick: (e) => { e.stopPropagation(); if(_multiSelected.has(pid))_multiSelected.delete(pid); else _multiSelected.add(pid); updateSelectedBar(); renderGrid(); } });
+                            const cb = $el("input", { type:"checkbox",checked:isMultiSelected, style: { position:"absolute",top:"26px",left:"3px",width:"16px",height:"16px",cursor:"pointer",zIndex:3 }, onclick: (e) => { e.stopPropagation(); _toggleGelPick(post); } });
                             card.appendChild(cb);
                         }
 
@@ -1691,7 +1775,7 @@ if (typeof window.clampPopup !== "function") {
                                 else _fusionSlots[_fusionActiveSlot].add(pid);
                                 if (_sync12 && _fusionActiveSlot===1) { _fusionSlots[2] = new Set(_fusionSlots[1]); }
                                 updateSlotBtnStyles(); writeFusionWidget(); renderGrid();
-                            } else if (_multiEnabled) { const pid=String(post.id); if(_multiSelected.has(pid))_multiSelected.delete(pid); else _multiSelected.add(pid); updateSelectedBar(); renderGrid(); }
+                            } else if (_multiEnabled) { _toggleGelPick(post); }
                             else {
                                 if(_selectedPost&&_selectedPost.id===post.id)_selectedPost=null; else _selectedPost=post;
                                 updateSelectedBar();
@@ -1759,11 +1843,11 @@ if (typeof window.clampPopup !== "function") {
                 function updateSelectedBar() {
                     if (_multiEnabled && _multiSelected.size > 0) {
                         selectedBar.style.display = "flex";
-                        selectedLabel.textContent = animaTxt("已选")+_multiSelected.size+"张";
+                        selectedLabel.textContent = animaTxt("已选")+_multiSelected.size+"张"+(_queueEach ? "，逐张排队" : "");
                         const sw = node.widgets?.find(w => w.name === "selection_data");
                         if (sw) {
                             const allTags=[]; const _urls=[];
-                            _results.forEach(p=>{ if(_multiSelected.has(String(p.id))) { allTags.push(...(p.tags||'').split(' ').filter(Boolean)); const _u = p.sample_url || p.file_url || p.preview_url || ""; if (_u) _urls.push(_u); } });
+                            _results.forEach(p=>{ if(_multiSelected.has(String(p.id))) { _rememberGel(p); allTags.push(...(p.tags||'').split(' ').filter(Boolean)); const _u = p.sample_url || p.file_url || p.preview_url || ""; if (_u) _urls.push(_u); } });
                             sw.value=JSON.stringify({mode:"multi",ids:[..._multiSelected],merged_tags:_filterBlacklist([...new Set(allTags)].join(', ')),urls:_urls});
                         }
                     } else if (_selectedPost) {
@@ -1773,6 +1857,38 @@ if (typeof window.clampPopup !== "function") {
                         if (sw) sw.value = JSON.stringify({id:_selectedPost.id,tags:_filterBlacklist(_selectedPost.tags||''),groups:_tagCache[_selectedPost.id]||{},file_url:_selectedPost.file_url||'',sample_url:_selectedPost.sample_url||'',preview_url:_selectedPost.preview_url||'',use_original:_useOriginal});
                     } else { selectedBar.style.display = "none"; }
                 }
+
+                node._animaQueueEachList = function () {
+                    if (!_queueEach || _multiSelected.size < 2) return null;
+                    var out = [];
+                    _multiSelected.forEach(function (pid) {
+                        var snap = _gelSnaps.get(String(pid));
+                        var one = snap ? Object.assign({}, snap) : { id: Number(pid) || pid };
+                        one.use_original = !!_useOriginal;
+                        if (one.groups && typeof one.groups === "object" && !Object.keys(one.groups).length) delete one.groups;
+                        out.push(JSON.stringify(one));
+                    });
+                    return out.length >= 2 ? out : null;
+                };
+
+                setTimeout(function () {
+                    try {
+                        var w = node.widgets && node.widgets.find(function (x) { return x.name === "node_settings"; });
+                        var s = JSON.parse((w && w.value) || "{}");
+                        if (!s.queue_each_enabled) return;
+                        _queueEach = true;
+                        _multiEnabled = true;
+                        _tagFusionEnabled = false;
+                        eachBtn.textContent = animaTxt("☑逐张(开)");
+                        multiBtn.textContent = animaTxt("☐多选");
+                        fusionBtn.textContent = animaTxt("🔀分序号");
+                        fusionBar.style.display = "none";
+                        if (_multiSelected.size === 0) {
+                            var sw = node.widgets && node.widgets.find(function (x) { return x.name === "selection_data"; });
+                            if (sw && sw.value && String(sw.value).indexOf("\"mode\"") >= 0) sw.value = "";
+                        }
+                    } catch (e) {}
+                }, 250);
 
                 async function showTagOverlay(post) {
                     const allTags = (post.tags||'').split(' ').filter(Boolean);

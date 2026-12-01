@@ -26,106 +26,282 @@ import "./00_anima_fav_grid.js";
 import "./01_anima_chip_flyout.js?v=19";
 console.log("[PT] Module loaded");
 
-// ── graphToPrompt 补丁（对齐参考节点 PromptStashPassthrough）──
-// 内容模式（use_input_text=false）时，queue 提交前把透传节点的 text 输入链接从 API prompt 删掉。
-// lazy 的 check_lazy_status 是后端执行时才调用，前端 graphToPrompt 会把所有连接节点都收进 prompt——
-// 若反推链上有输出节点（cleanGpuUsed/PreviewImage 等）会拖整条链。删掉 text 链接后反推链
-// 无法进入执行图。不动任何 node.mode（不碰用户手动设置），不修改外部节点。
+// ── graphToPrompt 补丁 ──
+// 内容模式不再把 text 链接接回去。接回去时，采样器缓存键仍算整条上游，只改放大倍数也会重跑 K 采样器。
+// 词没改且上游节点还在：按上次输入模式的提交把这些节点的输入冻住。放大节点不在这条上游里。
+// 对不上，或链上有每次都变的节点：剪掉 text 链接，只提交提示词字符串。
 let _ptG2PPatched = false;
 const _PT_REV_TYPES = { "QwenTE_ImageInfer": true, "QwenTE_ModelLoader": true, "WD14Tagger|pysssss": true, "WD14Tagger": true, "llama_cpp_instruct_adv": true };
 const _PT_OUR_TYPES = {};
 ["DanbooruText","DanbooruTextConcat","DanbooruTextAdvanced","DanbooruTagPreview",
  "DanbooruTagDedup","DanbooruTagClassifier","AnimaPromptConverter","TagMapper",
- "AnimaPromptCreator","NewbiePromptCreator"].forEach(function(t){ _PT_OUR_TYPES[t] = true; });
+ "AnimaPromptCreator","NewbiePromptCreator","AnimaRandomPrompt"].forEach(function(t){ _PT_OUR_TYPES[t] = true; });
+const _PT_NAN_TYPES = { "TagMapper": true, "AnimaDexBrowser": true };
+
+function _ptCopy(v) {
+    try { return JSON.parse(JSON.stringify(v)); } catch (e) { return null; }
+}
+function _ptNorm(s) {
+    return String(s == null ? "" : s)
+        .replace(/\uFF0C/g, ",")
+        .replace(/\uFF1B/g, ";")
+        .replace(/\\([()\[\]])/g, "$1")
+        .replace(/_/g, " ")
+        .replace(/;/g, ",")
+        .replace(/\s+/g, " ")
+        .replace(/\s*,\s*/g, ", ")
+        .trim();
+}
+function _ptSameText(a, b) {
+    if (a == null || b == null) return false;
+    return _ptNorm(a) === _ptNorm(b);
+}
+function _ptNodeIsInput(n) {
+    var widgets = (n && n.widgets) || [];
+    for (var i = 0; i < widgets.length; i++) {
+        if (widgets[i] && widgets[i].name === "use_input_text") {
+            var v = widgets[i].value;
+            return !(v === false || v === 0 || v === "false" || v === "False");
+        }
+    }
+    return !n || n._ptUseInput !== false;
+}
+function _ptIsLink(v, output) {
+    if (!Array.isArray(v) || v.length !== 2) return null;
+    if (typeof v[0] !== "string") return null;
+    if (typeof v[1] !== "number") return null;
+    if (!output[v[0]]) return null;
+    return v[0];
+}
+function _ptAncestorsOf(output, startId) {
+    var anc = {};
+    var seen = {};
+    var q = [];
+    var start = output[String(startId)];
+    if (!start || !start.inputs) return anc;
+    var keys = Object.keys(start.inputs);
+    for (var i = 0; i < keys.length; i++) {
+        var id = _ptIsLink(start.inputs[keys[i]], output);
+        if (id) q.push(id);
+    }
+    while (q.length) {
+        var id = q.shift();
+        if (seen[id] || id === String(startId)) continue;
+        seen[id] = true;
+        var node = output[id];
+        if (!node) continue;
+        var copied = _ptCopy(node);
+        if (!copied) continue;
+        anc[id] = copied;
+        var inputs = node.inputs || {};
+        var ik = Object.keys(inputs);
+        for (var j = 0; j < ik.length; j++) {
+            var nid = _ptIsLink(inputs[ik[j]], output);
+            if (nid) q.push(nid);
+        }
+    }
+    return anc;
+}
+function _ptAncestorsLive(output, anc) {
+    var ids = Object.keys(anc || {});
+    if (!ids.length) return false;
+    for (var i = 0; i < ids.length; i++) {
+        var saved = anc[ids[i]];
+        var live = output[ids[i]];
+        if (!live || !saved || live.class_type !== saved.class_type) return false;
+    }
+    return true;
+}
+function _ptNanOrRandom(anc) {
+    var ids = Object.keys(anc || {});
+    for (var i = 0; i < ids.length; i++) {
+        var node = anc[ids[i]];
+        if (!node) return true;
+        if (_PT_NAN_TYPES[node.class_type]) return true;
+        if (node.class_type === "AnimaRandomPrompt") {
+            var lock = node.inputs && node.inputs.lock_mode;
+            if (!(lock === true || lock === 1 || lock === "true")) return true;
+        }
+    }
+    return false;
+}
+function _ptCurrentText(n) {
+    if (n && typeof n._ptCleanNow === "function") {
+        try { return n._ptCleanNow(); } catch (e) {}
+    }
+    if (n && typeof n._ptTextNow === "function") {
+        try { return n._ptTextNow() || ""; } catch (e2) {}
+    }
+    return "";
+}
+function _ptWantFreeze(n) {
+    if (!n || !n._ptLastInputs || !n._ptLastAncestors) return false;
+    if (n._ptLastOutput == null) return false;
+    return _ptSameText(_ptCurrentText(n), n._ptLastOutput);
+}
+function _ptStripChain(output, g, nodeMap, n) {
+    var tin = n.inputs && n.inputs.find(function(i){ return i.name === "text"; });
+    if (!tin || tin.link == null) return;
+    var startLink = g.links[tin.link];
+    if (!startLink) return;
+    var visited = {};
+    var queue = [startLink.origin_id];
+    var chainIds = {};
+    while (queue.length) {
+        var id = queue.shift();
+        var sid = String(id);
+        if (visited[sid]) continue;
+        visited[sid] = true;
+        var nn = nodeMap[id];
+        if (!nn) nn = nodeMap[sid];
+        if (!nn) continue;
+        chainIds[sid] = true;
+        (nn.inputs || []).forEach(function(inp){
+            if (inp.link != null) {
+                var l = g.links[inp.link];
+                if (l) queue.push(l.origin_id);
+            }
+        });
+    }
+    var removed = {};
+    Object.keys(chainIds).forEach(function(id){
+        var nn = nodeMap[id];
+        if (!nn) nn = nodeMap[Number(id)];
+        if (!nn || !output[id]) return;
+        if (_PT_REV_TYPES[nn.type] || _PT_OUR_TYPES[nn.type]) {
+            delete output[id];
+            removed[id] = true;
+        }
+    });
+    if (!Object.keys(removed).length) return;
+    var grew = true;
+    while (grew) {
+        grew = false;
+        for (var pid in output) {
+            var nn2 = nodeMap[pid] || nodeMap[Number(pid)];
+            var ent = output[pid];
+            if (!nn2 || !_PT_OUR_TYPES[nn2.type] || !ent || !ent.inputs) continue;
+            var dangling = false;
+            var live = false;
+            for (var k in ent.inputs) {
+                var v = ent.inputs[k];
+                if (!Array.isArray(v) || v.length !== 2) continue;
+                if (removed[String(v[0])]) dangling = true;
+                else live = true;
+            }
+            if (dangling && !live) {
+                delete output[pid];
+                removed[String(pid)] = true;
+                grew = true;
+            }
+        }
+    }
+    for (var pid2 in output) {
+        var ent2 = output[pid2];
+        if (!ent2 || !ent2.inputs) continue;
+        for (var k2 in ent2.inputs) {
+            var v2 = ent2.inputs[k2];
+            if (Array.isArray(v2) && v2.length === 2 && removed[String(v2[0])]) delete ent2.inputs[k2];
+        }
+    }
+}
+function _ptCanonical(entry, n) {
+    var cur = _ptCurrentText(n);
+    var text = cur;
+    if (n && n._ptLastOutput != null && _ptSameText(cur, n._ptLastOutput)) text = n._ptLastOutput;
+    if (!entry.inputs) entry.inputs = {};
+    delete entry.inputs.text;
+    entry.inputs.use_input_text = false;
+    entry.inputs.prompt_text = text == null ? "" : String(text);
+    delete entry.inputs._db_hidden_tags;
+    delete entry.inputs._db_full_tags;
+    delete entry.inputs._version;
+}
+function _ptRewritePrompt(result) {
+    var output = result && result.output;
+    if (!output || typeof output !== "object") return;
+    var g = app.graph;
+    if (!g || !g._nodes) return;
+    var nodeMap = {};
+    g._nodes.forEach(function(n){ nodeMap[n.id] = n; nodeMap[String(n.id)] = n; });
+    var anyInput = false;
+    for (var i = 0; i < g._nodes.length; i++) {
+        var pn = g._nodes[i];
+        if (pn && pn.type === "DanbooruTextPassthrough" && _ptNodeIsInput(pn)) anyInput = true;
+    }
+    for (var j = 0; j < g._nodes.length; j++) {
+        var n = g._nodes[j];
+        if (!n || n.type !== "DanbooruTextPassthrough") continue;
+        var entry = output[String(n.id)];
+        if (!entry) continue;
+        if (_ptNodeIsInput(n)) {
+            if (entry.inputs) {
+                n._ptPendingInputs = _ptCopy(entry.inputs);
+                n._ptPendingAncestors = _ptAncestorsOf(output, n.id);
+                if (n._ptPendingInputs) n._ptLastInputs = n._ptPendingInputs;
+                if (n._ptPendingAncestors) n._ptLastAncestors = n._ptPendingAncestors;
+            }
+            continue;
+        }
+        var anc = n._ptLastAncestors;
+        if (!anyInput && _ptWantFreeze(n) && _ptAncestorsLive(output, anc) && !_ptNanOrRandom(anc)) {
+            var frozenInputs = _ptCopy(n._ptLastInputs);
+            var ids = Object.keys(anc);
+            var clones = {};
+            var clonedAll = !!frozenInputs;
+            for (var a = 0; a < ids.length; a++) {
+                var cloned = _ptCopy(anc[ids[a]]);
+                if (!cloned) { clonedAll = false; break; }
+                clones[ids[a]] = cloned;
+            }
+            if (clonedAll) {
+                entry.inputs = frozenInputs;
+                for (var cid in clones) output[cid] = clones[cid];
+                console.log("[PT] content freeze node=" + n.id + " ancestors=" + ids.length);
+                continue;
+            }
+        }
+        _ptStripChain(output, g, nodeMap, n);
+        _ptCanonical(entry, n);
+        console.log("[PT] content cut node=" + n.id + " same=" + (_ptWantFreeze(n) ? "1" : "0") + " live=" + (anc && _ptAncestorsLive(output, anc) ? "1" : "0") + " nan=" + (anc && _ptNanOrRandom(anc) ? "1" : "0") + " otherInput=" + (anyInput ? "1" : "0"));
+    }
+}
+function ensurePtOuter() {
+    if (typeof app.graphToPrompt !== "function") return;
+    if (app.graphToPrompt._ptOuterV2) return;
+    var orig = app.graphToPrompt;
+    var wrapped = async function() {
+        var result = await orig.apply(this, arguments);
+        try { _ptRewritePrompt(result); } catch (e) { console.error("[PT] rewrite failed", e); }
+        return result;
+    };
+    wrapped._ptOuterV2 = true;
+    app.graphToPrompt = wrapped;
+}
+function ensurePtQueue() {
+    if (typeof app.queuePrompt !== "function") return;
+    if (app.queuePrompt._ptEnsureV2) return;
+    var orig = app.queuePrompt;
+    var wrapped = async function() {
+        ensurePtOuter();
+        return orig.apply(this, arguments);
+    };
+    wrapped._ptEnsureV2 = true;
+    app.queuePrompt = wrapped;
+}
 function patchPtGraphToPrompt() {
     if (_ptG2PPatched) return;
     if (typeof app.graphToPrompt !== "function") return;
     _ptG2PPatched = true;
-    const orig = app.graphToPrompt.bind(app);
-    app.graphToPrompt = async function(...args) {
-        const result = await orig(...args);
-        try {
-            const output = result?.output;
-            if (!output || typeof output !== "object") return result;
-            const g = app.graph;
-            if (!g) return result;
-            const nodeMap = {};
-            g._nodes.forEach(function(n){ nodeMap[n.id] = n; });
-            // 对每个内容模式（use_input_text=false）的透传节点处理
-            for (const n of g._nodes) {
-                if (!n || n.type !== "DanbooruTextPassthrough") continue;
-                const uw = n.widgets?.find(function(w){ return w.name === "use_input_text"; });
-                if (!uw || uw.value !== false) continue;
-                const tin = n.inputs && n.inputs.find(function(i){ return i.name === "text"; });
-                if (!tin || tin.link == null) continue;
-                const startLink = g.links[tin.link];
-                if (!startLink) continue;
-                // 1. 找出 text 上游链全部节点
-                const visited = new Set();
-                const queue = [startLink.origin_id];
-                const chainIds = new Set();
-                while (queue.length) {
-                    const id = queue.shift();
-                    if (visited.has(id)) continue;
-                    visited.add(id);
-                    const nn = nodeMap[id];
-                    if (!nn) continue;
-                    chainIds.add(id);
-                    (nn.inputs || []).forEach(function(inp){
-                        if (inp.link != null) { const l = g.links[inp.link]; if (l) queue.push(l.origin_id); }
-                    });
-                }
-                // 2. 从 prompt 删除链上的反推节点（耗时大头）+ 我们插件的文本节点
-                const removed = new Set();
-                chainIds.forEach(function(id){
-                    const nn = nodeMap[id];
-                    const key = String(id);
-                    if (!nn || !output[key]) return;
-                    if (_PT_REV_TYPES[nn.type] || _PT_OUR_TYPES[nn.type]) {
-                        delete output[key];
-                        removed.add(key);
-                    }
-                });
-                // 旁路的标签分类器 / 标签预览不在上游链上，但输入指着已删节点。
-                // 只删输入的话，必填口会报「缺少连线」。输入已经全断的，整节点从提交里拿掉。
-                if (removed.size) {
-                    let grew = true;
-                    while (grew) {
-                        grew = false;
-                        for (const pid in output) {
-                            const nn = nodeMap[pid];
-                            const entry = output[pid];
-                            if (!nn || !_PT_OUR_TYPES[nn.type] || !entry || !entry.inputs) continue;
-                            let dangling = false;
-                            let live = false;
-                            for (const k in entry.inputs) {
-                                const v = entry.inputs[k];
-                                if (!Array.isArray(v) || v.length !== 2) continue;
-                                if (removed.has(String(v[0]))) dangling = true;
-                                else live = true;
-                            }
-                            if (dangling && !live) {
-                                delete output[pid];
-                                removed.add(String(pid));
-                                grew = true;
-                            }
-                        }
-                    }
-                    for (const pid in output) {
-                        const entry = output[pid];
-                        if (!entry || !entry.inputs) continue;
-                        for (const k in entry.inputs) {
-                            const v = entry.inputs[k];
-                            if (Array.isArray(v) && v.length === 2 && removed.has(String(v[0]))) delete entry.inputs[k];
-                        }
-                    }
-                }
-            }
-        } catch(e) { console.error("[PT] strip reverse chain failed:", e); }
-        return result;
-    };
+    ensurePtOuter();
+    ensurePtQueue();
 }
 patchPtGraphToPrompt();
+setTimeout(ensurePtOuter, 0);
+setTimeout(ensurePtOuter, 1000);
+setTimeout(ensurePtOuter, 4000);
+setTimeout(ensurePtQueue, 0);
+setTimeout(ensurePtQueue, 1000);
 
 // ── 标签格式转化（与提示词组合器规则一致）──
 var KEEP_UNDERSCORE = ["score_","absurdres","highres","newest","masterpiece","best quality","very aesthetic","ultra detailed"];
@@ -195,6 +371,16 @@ app.registerExtension({
             collapseHiddenWidgets();
 
             var _pauseMode = localStorage.getItem("db_pt_pause_" + node.id) === "true", _useInput = true, _soundPopup = null, _currentAudio = null;
+            node._ptUseInput = true;
+            node._ptCacheLock = false;
+            node._ptLastAncestors = null;
+            try { node._ptLastInputs = JSON.parse(localStorage.getItem("db_pt_last_inputs_" + node.id) || "null"); } catch (e) { node._ptLastInputs = null; }
+            try { node._ptLastOutput = localStorage.getItem("db_pt_last_output_" + node.id); } catch (e) { node._ptLastOutput = null; }
+            function _ptWidgetIsInput(w) {
+                if (!w) return !!_useInput;
+                var v = w.value;
+                return !(v === false || v === 0 || v === "false" || v === "False");
+            }
 
             const container = $el("div", { style: { width: "100%", height: "100%", position: "relative", display: "flex", flexDirection: "column", background: "var(--anima-bg)", borderRadius: "4px", overflow: "hidden" } });
             if (typeof window.applyAnimaPanelGlow === "function") window.applyAnimaPanelGlow(container);
@@ -480,7 +666,18 @@ toolbar.appendChild(_sep());
                 }
             }
             var pauseBtn = _btn(0, _pauseMode?"⏸ 暂停 开":"⏸ 暂停 关", "点击开启暂停模式", _pauseMode?"var(--anima-title)":null, _pauseMode?"var(--anima-accent-soft)":null, function(){_pauseMode=!_pauseMode;pauseBtn.textContent=_pauseMode?"⏸ 暂停 开":"⏸ 暂停 关";if(window.animaPaintModeSwitch)window.animaPaintModeSwitch(pauseBtn,"pause",_pauseMode);_paintModeFrame();localStorage.setItem("db_pt_pause_"+node.id,_pauseMode);var _pw3=node.widgets?.find(function(w){return w.name==="prompt_text";});if(_pw3){_pw3.value=_pw3.value+" "; if(_pw3.element)_pw3.element.value=_pw3.value;}}); if(window.animaPaintModeSwitch)window.animaPaintModeSwitch(pauseBtn,"pause",_pauseMode);
-            var uiBtn = _btn(0, "📥 输入", "使用上游输入", "var(--anima-title)", "var(--anima-accent-soft)", function(){_useInput=!_useInput;uiBtn.textContent=_useInput?"📥 输入":"📝 内容";if(window.animaPaintModeSwitch)window.animaPaintModeSwitch(uiBtn,"io",_useInput);_paintModeFrame();var uw=node.widgets?.find(function(w){return w.name==="use_input_text";});if(uw)uw.value=_useInput;console.log("[PT] 模式切换 nodeId="+node.id+" isInput="+_useInput+" api="+(!!api));if(api)api.dispatchEvent(new CustomEvent("db-pt-mode-change",{detail:{nodeId:node.id,isInputMode:_useInput}}));}); if(window.animaPaintModeSwitch)window.animaPaintModeSwitch(uiBtn,"io",_useInput);
+            var uiBtn = _btn(0, "📥 输入", "使用上游输入", "var(--anima-title)", "var(--anima-accent-soft)", function(){
+                ensurePtOuter();
+                _useInput=!_useInput;node._ptUseInput=_useInput;uiBtn.textContent=_useInput?"📥 输入":"📝 内容";if(window.animaPaintModeSwitch)window.animaPaintModeSwitch(uiBtn,"io",_useInput);_paintModeFrame();var uw=node.widgets?.find(function(w){return w.name==="use_input_text";});if(uw)uw.value=_useInput;
+                if(!_useInput){
+                    node._ptCacheLock = node._ptLastOutput != null && tagTextarea.value === node._ptLastOutput;
+                    node._ptLockSnap = tagTextarea.value;
+                    try { node._ptLockHidden = JSON.stringify(_hiddenTags); } catch(e) { node._ptLockHidden = ""; }
+                } else {
+                    node._ptCacheLock = false;
+                }
+                console.log("[PT] 模式切换 nodeId="+node.id+" isInput="+_useInput+" cacheLock="+node._ptCacheLock+" api="+(!!api));if(api)api.dispatchEvent(new CustomEvent("db-pt-mode-change",{detail:{nodeId:node.id,isInputMode:_useInput}}));
+            }); if(window.animaPaintModeSwitch)window.animaPaintModeSwitch(uiBtn,"io",_useInput);
             var continueBtn = _btn(0, "⏭ 确认输出", "编辑完成后点此输出到下游", "#e94560", "#fff", function(){}); continueBtn.style.display = "none"; continueBtn.style.fontSize = "13px"; continueBtn.style.fontWeight = "bold"; continueBtn.style.boxShadow = "0 0 8px rgba(233,69,96,0.4)";
             toolbar.appendChild(pauseBtn);
             toolbar.appendChild(uiBtn);
@@ -728,6 +925,16 @@ function _playNotify() {
                     present[inner || hk] = true;
                 }
             }
+            function _stripHiddenKeysFromTextarea() {
+                _normalizeHiddenKeys();
+                var tags = getTags();
+                var kept = [];
+                for (var i = 0; i < tags.length; i++) {
+                    if (_isHiddenTag(tags[i])) continue;
+                    kept.push(_fmtStoredTag(tags[i]));
+                }
+                tagTextarea.value = kept.join(", ");
+            }
             function _renameChipTag(ot, v, ii) {
                 var p = window.animaParseWeightTag ? window.animaParseWeightTag(v) : { tag: v, weight: 1 };
                 var base = (p.tag || v).trim();
@@ -759,6 +966,12 @@ function _playNotify() {
                 if(_chipMode) renderChips();
             }
             function syncWidget() {
+                if (!_useInput && node._ptCacheLock) {
+                    var _snapChanged = tagTextarea.value !== node._ptLockSnap;
+                    var _hideNow = "";
+                    try { _hideNow = JSON.stringify(_hiddenTags); } catch(e) {}
+                    if (_snapChanged || _hideNow !== (node._ptLockHidden || "")) node._ptCacheLock = false;
+                }
                 try { localStorage.setItem("db_pt_content_" + node.id, tagTextarea.value); } catch(e) {}
                 var _fw1 = node.widgets?.find(function(w){return w.name==="_db_full_tags";}); if (_fw1) _fw1.value = tagTextarea.value;
                 var _outputTags = getTags().filter(function(t){ return !_isHiddenTag(t); });
@@ -774,6 +987,8 @@ function _playNotify() {
                 _out = _out.map(function(t){ return window.animaFmtWeightTag ? window.animaFmtWeightTag(t, _weights[t]) : t; });
                 return _out.join(", ").replace(/; /g, ", ");
             }
+            node._ptCleanNow = function() { return _getCleanOutput(); };
+            node._ptTextNow = function() { return tagTextarea.value || ""; };
 
             function _syncChipSortLock() {
                 if (chipArea._animaSortableSetDisabled) chipArea._animaSortableSetDisabled(!!_batchMode || !!_mergeMode);
@@ -2283,27 +2498,41 @@ var _pinApplyHeight = function(){
                 if (window.animaPaintModeSwitch) window.animaPaintModeSwitch(pauseBtn, "pause", _pauseMode);
                 _paintModeFrame();
                                 continueBtn.style.right = uiBtn.style.right;
-                if (!_useInput) {
-                    var uw = node.widgets?.find(function(w){return w.name==="use_input_text";});
-                    if (uw) tagTextarea.value = uw.value ? (e.detail.text || "") : (tagTextarea.value || "");
-                } else {
+                var uw = node.widgets?.find(function(w){return w.name==="use_input_text";});
+                var inputMode = _ptWidgetIsInput(uw);
+                _useInput = inputMode;
+                node._ptUseInput = inputMode;
+                uiBtn.textContent = inputMode ? "📥 输入" : "📝 内容";
+                if (window.animaPaintModeSwitch) window.animaPaintModeSwitch(uiBtn, "io", inputMode);
+                if (inputMode) {
                     tagTextarea.value = e.detail.text || "";
-                    // merge hidden tags back: hidden data must not be lost (else syncWidget persists filtered list)
                     _weights = {};
-                    _mergeHiddenKeysIntoTextarea();
+                    node._ptLastOutput = e.detail.text || "";
+                    if (node._ptPendingInputs) node._ptLastInputs = node._ptPendingInputs;
+                    if (node._ptPendingAncestors) node._ptLastAncestors = node._ptPendingAncestors;
+                    try { localStorage.setItem("db_pt_last_output_" + node.id, node._ptLastOutput); } catch (err) {}
+                    try { if (node._ptLastInputs) localStorage.setItem("db_pt_last_inputs_" + node.id, JSON.stringify(node._ptLastInputs)); } catch (err) {}
                 }
                                 syncWidget();
                 if(_chipMode) renderChips();
+                var gen = e.detail.gen || 0;
                 if (!_pauseMode) {
-                    fetch("/danbooru_anima/pt_continue/" + node.id, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ text: _getCleanOutput(), gen: e.detail.gen || 0 }) }).catch(function(){});
+                    // 输入模式不把内容框交回去。暂停关着时，上游是什么就输出什么。
+                    var autoText = inputMode ? (e.detail.text || "") : _getCleanOutput();
+                    fetch("/danbooru_anima/pt_continue/" + node.id, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ text: autoText, gen: gen, replace: !inputMode }) }).catch(function(){});
                     return;
                 }
                 continueBtn.style.display = "inline"; _playNotify();
                 continueBtn.onclick = async function() {
                     try {
-                        await fetch("/danbooru_anima/pt_continue/" + node.id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: _getCleanOutput(), gen: e.detail.gen || 0 }) });
+                        var _confirmed = _getCleanOutput();
+                        if (_useInput) {
+                            node._ptLastOutput = _confirmed;
+                            try { localStorage.setItem("db_pt_last_output_" + node.id, _confirmed); } catch (err) {}
+                        }
+                        await fetch("/danbooru_anima/pt_continue/" + node.id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: _confirmed, gen: gen, replace: true }) });
                         continueBtn.style.display = "none";
-                    } catch(e){}
+                    } catch(err){}
                 };
             };
             api.addEventListener("db-pt-show-continue", node._ptHandler);
@@ -2355,15 +2584,16 @@ var _pinApplyHeight = function(){
                 if (!_v) { _v = localStorage.getItem("db_pt_content_" + node.id) || ""; }
                 if (!_v) { _v = _pw ? _pw.value : ""; }
                 if (_v) tagTextarea.value = _v;
-                // merge hidden tags back into list (in case persisted list is filtered)
-                _mergeHiddenKeysIntoTextarea();
-                _saveHidden();
                 if (_uiw2) {
-                    _useInput = _uiw2.value;
+                    _useInput = _ptWidgetIsInput(_uiw2);
+                    node._ptUseInput = _useInput;
                     uiBtn.textContent = _useInput ? "📥 输入" : "📝 内容";
                     if (window.animaPaintModeSwitch) window.animaPaintModeSwitch(uiBtn, "io", _useInput);
                     _paintModeFrame();
                 }
+                if (_useInput) _stripHiddenKeysFromTextarea();
+                else _mergeHiddenKeysIntoTextarea();
+                _saveHidden();
                 syncWidget();
                 _applyChipLayout(); if (_chipMode) renderChips();
                 collapseHiddenWidgets();
