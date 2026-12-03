@@ -191,7 +191,7 @@ app.registerExtension({
                     head.className = "anima-model-head";
                     var search = document.createElement("input");
                     search.type = "text";
-                    search.placeholder = "搜索模型，例如 GPT";
+                    search.placeholder = animaTxt("搜索模型，例如 GPT");
                     search.autocomplete = "off";
                     var count = document.createElement("span");
                     count.className = "anima-model-count";
@@ -750,7 +750,7 @@ app.registerExtension({
                     sw.style.cssText = "height:36px;border-radius:8px;margin-bottom:8px;" + previewCss;
                     card._sw = sw;
                     var lb = document.createElement("div");
-                    lb.textContent = label;
+                    lb.textContent = (typeof animaTxt === "function") ? animaTxt(label) : label;
                     lb.style.cssText = "color:var(--anima-ink);font-size:12px;font-weight:700;";
                     card.appendChild(sw);
                     card.appendChild(lb);
@@ -791,7 +791,7 @@ app.registerExtension({
                         var row = document.createElement("div");
                         row.style.cssText = "display:flex;align-items:center;gap:6px;flex:1 1 calc(50% - 8px);min-width:140px;";
                         var nm = document.createElement("span");
-                        nm.textContent = lab;
+                        nm.textContent = (typeof animaTxt === "function") ? animaTxt(lab) : lab;
                         nm.style.cssText = "color:var(--anima-ink);font-size:12px;width:32px;flex-shrink:0;";
                         var cin = document.createElement("input");
                         cin.type = "color";
@@ -856,7 +856,7 @@ app.registerExtension({
                     var top = document.createElement("div");
                     top.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;";
                     var lab = document.createElement("span");
-                    lab.textContent = label;
+                    lab.textContent = (typeof animaTxt === "function") ? animaTxt(label) : label;
                     lab.style.cssText = "color:var(--anima-mute);font-size:12px;";
                     var valEl = document.createElement("span");
                     valEl.textContent = value + unit;
@@ -876,7 +876,7 @@ app.registerExtension({
                     };
                     return wrap;
                 }
-                var _op0 = 50, _bl0 = 3;
+                var _op0 = 80, _bl0 = 3;
                 try {
                     var _opN = parseFloat(localStorage.getItem("anima_popup_opacity"));
                     var _blN = parseFloat(localStorage.getItem("anima_popup_blur"));
@@ -909,8 +909,8 @@ app.registerExtension({
                     var on = fxCb.checked;
                     if (soft) {
                         fxHint.textContent = on
-                            ? "当前未检测到浏览器硬件加速。已开启模糊特效，若感到卡顿请关闭此项，或到浏览器设置里打开硬件加速。"
-                            : "当前未检测到浏览器硬件加速。未勾选时会减弱毛玻璃等特效以减轻卡顿；勾选后可恢复完整特效。";
+                            ? animaTxt("当前未检测到浏览器硬件加速。已开启模糊特效，若感到卡顿请关闭此项，或到浏览器设置里打开硬件加速。")
+                            : animaTxt("当前未检测到浏览器硬件加速。未勾选时会减弱毛玻璃等特效以减轻卡顿；勾选后可恢复完整特效。");
                     } else {
                         fxHint.textContent = animaTxt("当前已检测到硬件加速，模糊特效正常开启。此项仅在没有硬件加速时生效。");
                     }
@@ -918,7 +918,7 @@ app.registerExtension({
                 _fxStatus();
                 fxCb.onchange = function() {
                     if (fxCb.checked) {
-                        var ok = confirm("如果没有开启浏览器硬件加速，可能会遇到卡顿的情况，所以开启该选项时，建议开启浏览器硬件加速。\n\n确定仍要开启模糊特效吗？");
+                        var ok = confirm(animaTxt("如果没有开启浏览器硬件加速，可能会遇到卡顿的情况，所以开启该选项时，建议开启浏览器硬件加速。\n\n确定仍要开启模糊特效吗？"));
                         if (!ok) { fxCb.checked = false; return; }
                     }
                     if (typeof window.animaSetSoftBlur === "function") window.animaSetSoftBlur(fxCb.checked);
@@ -930,8 +930,8 @@ app.registerExtension({
                 function _syncBgChrome() {
                     var has = _bgKey() !== "none";
                     appearHint.textContent = has
-                        ? "不透明度越低越能看见背景图；模糊只糊背景图，不会把字糊掉。"
-                        : "无背景也可调：不透明度越低越能看见后面的工作区；模糊是毛玻璃，透过弹窗虚化后面的画面，不会把字糊掉。";
+                        ? animaTxt("不透明度越低越能看见背景图；模糊只糊背景图，不会把字糊掉。")
+                        : animaTxt("无背景也可调：不透明度越低越能看见后面的工作区；模糊是毛玻璃，透过弹窗虚化后面的画面，不会把字糊掉。");
                     opSlide._setEnabled(true);
                     blSlide._setEnabled(true);
                 }
@@ -948,7 +948,7 @@ app.registerExtension({
                     tile.style.cssText = "width:76px;height:56px;border-radius:8px;overflow:hidden;position:relative;background:var(--anima-bg-deep);border:2px solid " + (on ? "var(--anima-accent-soft)" : "rgba(var(--anima-accent-soft-rgb),0.28)") + ";box-shadow:" + (on ? "0 0 0 2px rgba(var(--anima-accent-range-rgb),.35)" : "none") + ";";
                     fillTile(tile);
                     var cap = document.createElement("div");
-                    cap.textContent = label;
+                    cap.textContent = (typeof animaTxt === "function") ? animaTxt(label) : label;
                     cap.style.cssText = "color:" + (on ? "var(--anima-ink)" : "var(--anima-mute)") + ";font-size:10px;text-align:center;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
                     card.appendChild(tile);
                     card.appendChild(cap);
@@ -994,7 +994,7 @@ app.registerExtension({
                                     tile.appendChild(im);
                                     var xbtn = document.createElement("div");
                                     xbtn.textContent = "×";
-                                    xbtn.title = "删除这张背景";
+                                    xbtn.title = animaTxt("删除这张背景");
                                     xbtn.style.cssText = "position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:12px;line-height:16px;text-align:center;cursor:pointer;";
                                     xbtn.onclick = function(ev) {
                                         ev.stopPropagation();
@@ -1077,7 +1077,7 @@ app.registerExtension({
 
                 // 提供商
                 var tpDiv = document.createElement('div'); tpDiv.style.cssText = rowStyle;
-                tpDiv.innerHTML = '<span style="'+lblStyle+'">提供商</span>';
+                tpDiv.innerHTML = '<span style="'+lblStyle+'">' + animaTxt("提供商") + '</span>';
                 var tpSel = document.createElement('select'); tpSel.style.cssText = selStyle;
                 var tProviders = [{v:'free',t:'免费接口'},{v:'deepseek',t:'DeepSeek'},{v:'custom',t:'自定义 API'}];
                 for(var pi=0;pi<tProviders.length;pi++){var po=document.createElement('option');po.value=tProviders[pi].v;po.textContent=tProviders[pi].t;if(tProviders[pi].v===_tp)po.selected=true;tpSel.appendChild(po);}
@@ -1086,37 +1086,37 @@ app.registerExtension({
 
                 // 免费子选
                 var freeDiv = document.createElement('div'); freeDiv.style.cssText = rowStyle;
-                freeDiv.innerHTML = '<span style="'+lblStyle+'">接口</span>';
+                freeDiv.innerHTML = '<span style="'+lblStyle+'">' + animaTxt("接口") + '</span>';
                 var freeSel = document.createElement('select'); freeSel.style.cssText = selStyle;
-                freeSel.innerHTML = '<option value="baidu">百度翻译（推荐 · 手机号即开）</option><option value="google">Google 翻译（无需 Key）</option>';
+                freeSel.innerHTML = '<option value="baidu">' + animaTxt("百度翻译（推荐 · 手机号即开）") + '</option><option value="google">' + animaTxt("Google 翻译（无需 Key）") + '</option>';
                 freeSel.value = _tfm;
                 freeSel.onchange = function(){_tfm=freeSel.value;localStorage.setItem("db_free_mode",_tfm);localStorage.setItem("db_trans_free_mode",_tfm);_loadTKey();_refreshTransUI();};
                 freeDiv.appendChild(freeSel); transBody.appendChild(freeDiv);
                 // 百度翻译模式（大模型/通用）
                 var bmDiv = document.createElement('div'); bmDiv.style.cssText = rowStyle;
-                bmDiv.innerHTML = '<span style="'+lblStyle+'">模式</span>';
+                bmDiv.innerHTML = '<span style="'+lblStyle+'">' + animaTxt("模式") + '</span>';
                 var bmSel = document.createElement('select'); bmSel.style.cssText = selStyle;
-                bmSel.innerHTML = '<option value="nmt">通用文本翻译</option><option value="llm">大模型翻译（更精准）</option>';
+                bmSel.innerHTML = '<option value="nmt">' + animaTxt("通用文本翻译") + '</option><option value="llm">' + animaTxt("大模型翻译（更精准）") + '</option>';
                 bmSel.value = localStorage.getItem("db_trans_baidu_mode") === "llm" ? "llm" : "nmt";
                 bmSel.onchange = function(){localStorage.setItem("db_trans_baidu_mode", bmSel.value);_loadTKey();_refreshTransUI();};
                 bmDiv.appendChild(bmSel); transBody.appendChild(bmDiv);
 
                 // DeepSeek 模型子选
                 var dsDiv = document.createElement('div'); dsDiv.style.cssText = rowStyle;
-                dsDiv.innerHTML = '<span style="'+lblStyle+'">模型</span>';
+                dsDiv.innerHTML = '<span style="'+lblStyle+'">' + animaTxt("模型") + '</span>';
                 var dsSel = _createModelPicker();
                 var _dsShown = window.animaDsModelId ? window.animaDsModelId(_dsm) : (_dsm || "deepseek-flash");
                 _setModelCatalog(dsSel, [{ id: _dsShown, label: _dsShown }], _dsShown);
                 dsSel._onChange = function(){ if (!dsSel.value) return; _dsm=dsSel.value; localStorage.setItem("db_ds_model",_dsm); localStorage.setItem("db_trans_ds_model",_dsm); };
                 dsDiv.appendChild(dsSel);
                 var dsFetch = document.createElement('span');
-                dsFetch.textContent = '获取模型';
+                dsFetch.textContent = animaTxt("获取模型");
                 dsFetch.style.cssText = 'padding:4px 8px;border-radius:4px;background:var(--anima-line);color:var(--anima-accent-soft);cursor:pointer;font-size:12px;white-space:nowrap;';
                 dsFetch.onclick = function(){ _pullModels('https://api.deepseek.com/v1', dsSel, function(id){ _dsm = id; localStorage.setItem('db_ds_model', id); localStorage.setItem('db_trans_ds_model', id); }); };
                 dsDiv.appendChild(dsFetch);
                 transBody.appendChild(dsDiv);
                 var dsUrl = document.createElement('div');
-                dsUrl.textContent = '接口：https://api.deepseek.com/v1（官方地址，点获取模型看当前上架的模型）';
+                dsUrl.textContent = animaTxt("接口：https://api.deepseek.com/v1（官方地址，点获取模型看当前上架的模型）");
                 dsUrl.style.cssText = 'margin:-4px 0 8px;color:var(--anima-mute);font-size:11px;line-height:1.4;';
                 transBody.appendChild(dsUrl);
 
@@ -1130,7 +1130,7 @@ app.registerExtension({
                 _akInp.onchange = function(){_saveTKey(_akInp.value.trim());};
                 akDiv.appendChild(_akInp);
                 var eyeBtn = document.createElement('span');
-                eyeBtn.textContent = '👁'; eyeBtn.title = '显示/隐藏';
+                eyeBtn.textContent = '👁'; eyeBtn.title = animaTxt("显示/隐藏");
                 eyeBtn.style.cssText = 'cursor:pointer;font-size:14px;user-select:none;';
                 eyeBtn.onclick = function(){ _akInp.type = _akInp.type === 'password' ? 'text' : 'password'; eyeBtn.textContent = _akInp.type === 'password' ? '👁' : '🙈'; };
                 akDiv.appendChild(eyeBtn);
@@ -1138,7 +1138,7 @@ app.registerExtension({
                 var appDiv = document.createElement('div'); appDiv.style.cssText = rowStyle;
                 appDiv.innerHTML = '<span style="'+lblStyle+'">APP ID</span>';
                 _appInp = document.createElement('input');
-                _appInp.type = 'text'; _appInp.placeholder = '百度开发者 APP ID';
+                _appInp.type = 'text'; _appInp.placeholder = animaTxt("百度开发者 APP ID");
                 _appInp.style.cssText = 'flex:1;padding:4px 6px;border:1px solid var(--anima-line);border-radius:4px;background:var(--anima-bg);color:#e0e0e0;font-size:12px;outline:none;';
                 _appInp.addEventListener('input', function(){_saveBaiduAppid(_appInp.value);});
                 _appInp.onchange = function(){_saveBaiduAppid(_appInp.value);};
@@ -1164,7 +1164,7 @@ app.registerExtension({
                 mdInp._onChange = function(){ if (!mdInp.value) return; _saveCustomModel(mdInp.value); };
                 mdDiv.appendChild(mdInp);
                 var mdFetch = document.createElement('span');
-                mdFetch.textContent = '获取模型';
+                mdFetch.textContent = animaTxt("获取模型");
                 mdFetch.style.cssText = 'padding:4px 8px;border-radius:4px;background:var(--anima-line);color:var(--anima-accent-soft);cursor:pointer;font-size:12px;white-space:nowrap;';
                 mdFetch.onclick = function(){ _pullModels((buInp.value || _turl || '').trim(), mdInp, _saveCustomModel); };
                 mdDiv.appendChild(mdFetch);
@@ -1398,22 +1398,22 @@ app.registerExtension({
                     mdDiv.style.display = p==='custom'?'flex':'none';
                     buDiv.style.display = p==='custom'?'flex':'none';
                     if (_akInp) {
-                        if (llm) _akInp.placeholder = '百度大模型 API Key';
-                        else if (p === 'free' && _tfm === 'baidu') _akInp.placeholder = 'appid:密钥';
+                        if (llm) _akInp.placeholder = animaTxt("百度大模型 API Key");
+                        else if (p === 'free' && _tfm === 'baidu') _akInp.placeholder = animaTxt("appid:密钥");
                         else _akInp.placeholder = 'sk-...';
                     }
                     if (llm) {
                         hintDiv.style.display = 'block';
-                        hintDiv.innerHTML = '大模型翻译填两样：开发者信息里的 <b>APP ID</b>，以及 <a href="https://fanyi-api.baidu.com/manage/apiKey" target="_blank" style="color:#ffd93d;">API Key 管理</a> 里创建的 <b>API Key</b>。不要填通用翻译的 appid:密钥。两种模式的 Key 分开保存。';
+                        hintDiv.innerHTML = animaTxt("大模型翻译填两样：开发者信息里的 APP ID，以及") + ' <a href="https://fanyi-api.baidu.com/manage/apiKey" target="_blank" style="color:#ffd93d;">' + animaTxt("API Key 管理") + '</a>' + animaTxt("。不要填通用翻译的 appid:密钥。两种模式的 Key 分开保存。");
                     } else if (p === 'free' && _tfm === 'baidu') {
                         hintDiv.style.display = 'block';
-                        hintDiv.innerHTML = '📌 百度翻译申请：<a href="https://fanyi-api.baidu.com" target="_blank" style="color:#ffd93d;">fanyi-api.baidu.com</a> → 开通通用翻译API（免费200万字符/月）→ 获取 APP ID 和密钥<br>👆 API Key 填写格式：<b>appid:密钥</b>（冒号分隔）';
+                        hintDiv.innerHTML = '📌 ' + animaTxt("百度翻译申请：") + '<a href="https://fanyi-api.baidu.com" target="_blank" style="color:#ffd93d;">fanyi-api.baidu.com</a>' + animaTxt(" → 开通通用翻译API（免费200万字符/月）→ 获取 APP ID 和密钥") + '<br>👆 ' + animaTxt("API Key 填写格式：") + '<b>' + animaTxt("appid:密钥") + '</b>' + animaTxt("（冒号分隔）");
                     } else if (p === 'deepseek') {
                         hintDiv.style.display = 'block';
-                        hintDiv.innerHTML = '填 DeepSeek API Key 后点「获取模型」。点开模型下拉框，在弹出列表顶部输入关键词，例如 GPT，只留下名字里含这些词的模型。';
+                        hintDiv.innerHTML = animaTxt("填 DeepSeek API Key 后点「获取模型」。点开模型下拉框，在弹出列表顶部输入关键词，例如 GPT，只留下名字里含这些词的模型。");
                     } else if (p === 'custom') {
                         hintDiv.style.display = 'block';
-                        hintDiv.innerHTML = '先填 Base URL 和 API Key，再点「获取模型」。点开模型下拉框，在弹出列表顶部输入关键词，例如 GPT，只留下名字里含这些词的模型。';
+                        hintDiv.innerHTML = animaTxt("先填 Base URL 和 API Key，再点「获取模型」。点开模型下拉框，在弹出列表顶部输入关键词，例如 GPT，只留下名字里含这些词的模型。");
                     } else { hintDiv.style.display = 'none'; }
                 }
                 _loadTKey();
@@ -1475,12 +1475,12 @@ app.registerExtension({
                 var _ytSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 8v8l6-4z" fill="#ff0000"/></svg>';
                 var _caiSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><circle cx="12" cy="12" r="10" fill="none" stroke="white" stroke-width="2"/><path d="M16 8A6 6 0 1 0 16 16" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>';
                 var _rhSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="white"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="white" stroke-width="2"/><text x="12" y="17" font-size="14" text-anchor="middle" fill="white" font-weight="bold" font-family="sans-serif">RH</text></svg>';
-                socialRow.appendChild(_btnBase("#fb7299", "B站", _biliSvg, "https://space.bilibili.com/169318349"));
-                socialRow.appendChild(_btnBase("#f0f6fc", "GitHub", _ghSvg, "https://github.com/Zove-try/ComfyUI-Danbooru-Anima-Prompt", "求 star"));
+                socialRow.appendChild(_btnBase("#fb7299", animaTxt("B站"), _biliSvg, "https://space.bilibili.com/169318349"));
+                socialRow.appendChild(_btnBase("#f0f6fc", "GitHub", _ghSvg, "https://github.com/Zove-try/ComfyUI-Danbooru-Anima-Prompt", animaTxt("求 star")));
                 socialRow.appendChild(_btnBase("#ff0000", "YouTube", _ytSvg, "https://www.youtube.com/@Zove-try"));
                 socialRow.appendChild(_btnBase("#0abf53", "CivitAI", _caiSvg, "https://civitai.com/user/Zovetry"));
-                socialRow.appendChild(_btnBase("var(--anima-accent)", "RH国际", _rhSvg, "https://www.runninghub.ai/user-center/1898017693566418945/webapp?inviteCode=rh-v1315"));
-                socialRow.appendChild(_btnBase("var(--anima-accent)", "RH中国", _rhSvg, "https://www.runninghub.cn/user-center/1917534691380076545/webapp?inviteCode=rh-v1315"));
+                socialRow.appendChild(_btnBase("var(--anima-accent)", animaTxt("RH国际"), _rhSvg, "https://www.runninghub.ai/user-center/1898017693566418945/webapp?inviteCode=rh-v1315"));
+                socialRow.appendChild(_btnBase("var(--anima-accent)", animaTxt("RH中国"), _rhSvg, "https://www.runninghub.cn/user-center/1917534691380076545/webapp?inviteCode=rh-v1315"));
                 box.appendChild(socialRow);
 
                 // ── 保存按钮（弹窗最底部，主按钮）──

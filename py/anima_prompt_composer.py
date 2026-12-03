@@ -167,6 +167,8 @@ class AnimaPromptCreator:
         for nl in nl_items:
             en = (nl.get("en") or "").strip().rstrip(".").strip()
             if not en:
+                en = (nl.get("cn") or "").strip().rstrip(".").strip()
+            if not en:
                 continue
             pos = nl.get("position", "end")
             if pos == "after_quality":

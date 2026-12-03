@@ -828,8 +828,8 @@
         bar.className = "anima-fav-grid-bar";
         var pill = document.createElement("span");
         pill.className = "anima-fav-hd" + (hd() ? " on" : "");
-        pill.textContent = "大图";
-        pill.title = "开启后加载更清晰的大图，会更卡、更慢。默认用缩略图。";
+        pill.textContent = animaTxt("大图");
+        pill.title = animaTxt("开启后加载更清晰的大图，会更卡、更慢。默认用缩略图。");
         pill.setAttribute("role", "button");
         pill.setAttribute("aria-pressed", hd() ? "true" : "false");
         pill.onclick = function () {
@@ -839,14 +839,14 @@
         };
         var lab = document.createElement("span");
         lab.className = "fav-sz-lab";
-        lab.textContent = "尺寸";
+        lab.textContent = animaTxt("尺寸");
         var range = document.createElement("input");
         range.type = "range";
         range.min = String(CELL_MIN);
         range.max = String(CELL_MAX);
         range.step = "2";
         range.value = String(cell());
-        range.title = "缩略图网格大小";
+        range.title = animaTxt("缩略图网格大小");
         range.setAttribute("aria-label", "收藏夹缩略图大小");
         range.oninput = function () {
             setCell(range.value);

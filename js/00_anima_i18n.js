@@ -99,6 +99,7 @@
         "☐逐张": "☐ Each",
         "☑逐张(开)": "☑ Each (on)",
         "选中几张，点一次运行，按顺序各排一个任务。每次只出这一张和它自己的标签。": "Select several images, run once, and queue one job per image in order. Each job outputs that image and its own tags.",
+        "已入队": "Queued",
         "多选模式": "Multi-select",
         "▲ 收起": "▲ Collapse",
         "▼ 展开": "▼ Expand",
@@ -816,6 +817,13 @@
         "帖子": "posts",
         "收藏里没有画师": "No favorite artists",
         "保存画师串": "Save artist string",
+        "画师选择": "Artist Picker",
+        "管理": "Manage",
+        "管理已保存的画师串": "Manage saved artist strings",
+        "管理画师串": "Manage artist strings",
+        "搜索画师串或画师名": "Search artist strings or names",
+        "这个画师串里的画师数量": "Artists in this string",
+        "没有匹配的画师串": "No matching artist strings",
         "G站收藏里还没有画师": "No Gelbooru favorite artists yet",
         "清空这次输出": "Clear this output",
         "名单": "List",
@@ -1210,7 +1218,614 @@
         "点图勾选。要结束，点红色的「退出对比」": "Click images to select. To finish, click the red Exit compare.",
         "跳到最后一页": "Jump to the last page",
         "🌐 G站上下文": "🌐 Gelbooru context",
-        "🌐 全随机": "🌐 Fully random"
+        "🌐 全随机": "🌐 Fully random",
+        "移出": "Remove",
+        "+ 添加": "+ Add",
+        "2号同步1号": "Slot 2 follows 1",
+        "@ 复制画师": "@ Copy artists",
+        "Gelbooru 设置": "Gelbooru settings",
+        "Tag 名称（英文，如 blonde_hair）": "Tag name (English, e.g. blonde_hair)",
+        "appid:密钥": "appid:secret",
+        "↩ 撤回": "↩ Undo",
+        "⊘ 排除图片（含这些 tag 的图不显示）": "⊘ Hide images that contain these tags",
+        "⏬ 保存": "⏬ Save",
+        "◀上一页": "◀ Previous",
+        "☑ 多选(": "☑ Multi (",
+        "⚙️ 设置": "⚙️ Settings",
+        "✅ 已复制 ": "✅ Copied ",
+        "✏️ 创作器": "✏️ Composer",
+        "✓ 应用规则": "✓ Apply rules",
+        "✕ 清空当前": "✕ Clear this",
+        "✕✕ 清空全部": "✕✕ Clear all",
+        "✕✕全部": "✕✕ All",
+        "✕关闭": "✕ Close",
+        "✕清空": "✕ Clear",
+        "✕清除": "✕ Clear",
+        "⭐ 收藏夹": "⭐ Favorites",
+        "⭐收藏": "⭐ Favorites",
+        "一键复制本提示词中的画师标签（ANIMA 格式）": "Copy the artist tags in this prompt (Anima format)",
+        "下一页▶": "Next ▶",
+        "为「": "Thumbnail for “",
+        "」选择缩略图": "”",
+        "云端翻译": "Cloud translate",
+        "从 D 站 API 拉取全部 tag group，补充 tag_groups.json": "Fetch every tag group from the Danbooru API into tag_groups.json",
+        "从图像中自动提取提示词": "Extract the prompt from an image",
+        "从收藏夹选画师": "Pick artists from favorites",
+        "作者B站主页": "Author's Bilibili",
+        "作者CivitAI主页": "Author's Civitai",
+        "作者YouTube主页": "Author's YouTube",
+        "保存为角色卡": "Save as character card",
+        "保存当前提示词": "Save the current prompt",
+        "共 ": "Total ",
+        "分序号": "Slots",
+        "分序号:": "Slots:",
+        "分类此 tag": "Categorize this tag",
+        "切换 Anima 格式（下划线→空格，括号转义，画师加@）": "Anima format: underscores to spaces, escape brackets, @ before artists",
+        "切换模式": "Switch mode",
+        "删除标签": "Delete tag",
+        "删除角色卡": "Delete character card",
+        "删除这张背景": "Delete this background",
+        "删除选中标签": "Delete selected tags",
+        "加入角色卡": "Add to character card",
+        "单人筛选开关": "Solo filter",
+        "原图输出（关闭则使用 sample 尺寸，加载更快）": "Original image. Off uses the sample size and loads faster.",
+        "原图输出（关闭则用样本图）": "Original image. Off uses the sample.",
+        "原标签: ": "Original tag: ",
+        "只重抽这一维": "Reroll this part only",
+        "合并自然语言块": "Merge the natural-language block",
+        "含此关键词的 tag 都归入": "Tags containing this word go into",
+        "在此输入或编辑 tag，逗号分隔": "Type or edit tags, separated by commas",
+        "大图": "Large",
+        "导入映射和规则 JSON": "Import mapping and rules JSON",
+        "导出映射和规则为 JSON": "Export mapping and rules as JSON",
+        " 张": " imgs",
+        " 个": "",
+        " 项": " items",
+        "开启后加载更清晰的大图，会更卡、更慢。默认用缩略图。": "Loads a sharper image. Heavier and slower. Thumbnails are the default.",
+        "开始": "Start",
+        "开始初始化": "Start setup",
+        "强制刷新（加载最新图片）": "Force refresh and load the latest images",
+        "强制刷新（绕过缓存，加载最新图片）": "Force refresh, skip the cache, and load the latest images",
+        "拆分解": "Split the merged block",
+        "排序：": "Sort:",
+        "排除图片过滤:": "Exclude filter:",
+        "排除图片过滤:开": "Exclude filter: on",
+        "排除图片过滤:关": "Exclude filter: off",
+        "排除标签": "Excluded tags",
+        "接口：https://api.deepseek.com/v1（官方地址，点获取模型看当前上架的模型）": "Endpoint: https://api.deepseek.com/v1 (official). Fetch models to see what is listed.",
+        "搜系列…": "Search series…",
+        "搜索模型，例如 GPT": "Search models, for example GPT",
+        "搜索添加标签...": "Search to add a tag...",
+        "搜索角色...": "Search characters...",
+        "搜索角色名（支持中文）...": "Search character names...",
+        "搜索角色或画师...": "Search characters or artists...",
+        "搜角色/系列/画师": "Search character, series, or artist",
+        "搜角色…": "Search characters…",
+        "撤回": "Undo",
+        "撤回 (": "Undo (",
+        "收藏 第 ": "Favorites, page ",
+        "收藏标签": "Favorite tags",
+        "文件夹名称": "Folder name",
+        "新文件夹名称": "New folder name",
+        "无匹配项": "No matches",
+        "无标签": "No tags",
+        "显示/隐藏": "Show / hide",
+        "显示/隐藏 成年限定限制级": "Show or hide adult ratings",
+        "暂无分类数据": "No categories yet",
+        "暂无收藏图片": "No favorite images yet",
+        "暂无收藏标签": "No favorite tags yet",
+        "更换缩略图": "Change thumbnail",
+        "本次运行不再提示": "Don't show again this session",
+        "查看图片信息": "Image info",
+        "模型:": "Model:",
+        "浏览画师": "Browse artists",
+        "添加翻译": "Add translation",
+        "添加自定义 tag": "Add custom tag",
+        "添加自定义子分类": "Add custom subcategory",
+        "添加自定义标签": "Add custom tag",
+        "清空系列": "Clear series",
+        "清除此提示词的翻译缓存": "Clear the translation cache for this prompt",
+        "点击切换：星级 / 最新 / 最早": "Click to switch: rating / newest / oldest",
+        "点击放大/还原": "Click to zoom or reset",
+        "点击移除": "Click to remove",
+        "点击纠正翻译": "Click to correct the translation",
+        "点击编辑翻译": "Click to edit the translation",
+        "热门画师": "Popular artists",
+        "画师/角色/系列": "Artist / character / series",
+        "画师，逗号分隔": "Artists, separated by commas",
+        "百度大模型 API Key": "Baidu LLM API Key",
+        "百度开发者 APP ID": "Baidu developer APP ID",
+        "确认分类": "Confirm category",
+        "确认删除": "Confirm delete",
+        "移除": "Remove",
+        "第 ": "Page ",
+        "第1页": "Page 1",
+        "等待执行...": "Waiting to run...",
+        "系列名 (可选)": "Series name (optional)",
+        "编辑名称": "Edit name",
+        "编辑标签显示名": "Edit display name",
+        "编辑特征…": "Edit traits…",
+        "编辑角色卡": "Edit character card",
+        "缩略图网格大小": "Thumbnail grid size",
+        "置顶画师的排序": "Pinned artist order",
+        "自定义显示名": "Custom display name",
+        "自定义显示名（不修改搜索标签）": "Custom display name. The search tag stays the same.",
+        "自定义标签，追加到结果": "Custom tags, appended to the result",
+        "获取模型": "Fetch models",
+        "角色·系列": "Character · series",
+        "解锁鼠标（退出抓手/平移）": "Release the mouse and leave pan mode",
+        "语义搜索加载中...": "Loading semantic search...",
+        "调用云端翻译": "Run cloud translation",
+        "质量·计数·通用": "Quality · count · general",
+        "输出过滤标签": "Tags removed from the output",
+        "过滤设置": "Filter settings",
+        "选择RunningHub站点": "Choose a RunningHub site",
+        "逗号/空格分隔，输出的 tag 中不会含这些标签，图片正常显示。": "Separate with commas or spaces. These tags are left out of the output. Images still show.",
+        "逗号或空格分隔": "Commas or spaces",
+        "钉": "Pin",
+        "随机一批 · 再点 🎲 换": "A random batch. Click 🎲 again to shuffle.",
+        "随机画师（点击换一批）": "Random artists. Click for another batch.",
+        "页码": "Page",
+        "＋ 新建文件夹": "+ New folder",
+        "＋ 添加翻译": "+ Add translation",
+        "🌐 全部已翻译": "🌐 All translated",
+        "🌐 翻译 ": "🌐 Translate ",
+        "🏷 标签": "🏷 Tags",
+        "👁 显示全部(": "👁 Show all (",
+        "👁 隐藏(": "👁 Hide (",
+        "👁️ 预览": "👁️ Preview",
+        "💾 保存当前节点内提示词": "💾 Save the prompt in this node",
+        "💾 保存映射": "💾 Save mapping",
+        "💾 提示词收藏夹": "💾 Prompt favorites",
+        "📂 全部": "📂 All",
+        "📂 未分类 (": "📂 Uncategorized (",
+        "📂 预制 Tag": "📂 Preset tags",
+        "📊 生成完整分类表": "📊 Build the full category table",
+        "📋 批量规则": "📋 Bulk rules",
+        "📤 输出": "📤 Output",
+        "📥原图": "📥 Original",
+        "📦 临时 (": "📦 Temp (",
+        "📷 通过图像导入提示词": "📷 Import a prompt from an image",
+        "🔍 分类 — #": "🔍 Categories — #",
+        "🔍 搜 tag 后添加": "🔍 Search a tag, then add it",
+        "🔍 搜 tag（中英文均可，回车插第一条）": "🔍 Search tags. Enter inserts the first hit.",
+        "🔍 搜标签添加到过滤名单（中/英都行）": "🔍 Search a tag to add it to the filter",
+        "🔑 匿名模式（响应较慢）· 建议在 ⚙️ 设置填写 Gelbooru API Key 提升体验": "🔑 Anonymous mode is slower. Add a Gelbooru API key in Settings.",
+        "🔗来源": "🔗 Source",
+        "🗑 删除": "🗑 Delete",
+        " 页": "",
+        "置顶 ": "Pinned ",
+        " 个，每页 ": " · per page ",
+        " 行 ▾": " rows ▾",
+        "删除文件夹": "Delete folder",
+        "备注名": "Note",
+        "留空即清除": "Leave empty to clear",
+        "重命名": "Rename",
+        "＋ 新建": "+ New",
+        "📁 移动": "📁 Move",
+        "📁 移动(": "📁 Move (",
+        "翻译中文并加入节点": "Translate the Chinese and add it to the node",
+        "⏸ 暂停 关": "⏸ Pause off",
+        "⏸ 暂停 开": "⏸ Pause on",
+        "★ 收藏": "★ Favorite",
+        "☑ 全选": "☑ Select all",
+        "✕ 清除分类": "✕ Clear category",
+        "云端翻译未翻译标签": "Cloud-translate tags that have no translation",
+        "删除此标签": "Delete this tag",
+        "编辑模式": "Edit",
+        "🕐 最新": "🕐 Newest",
+        "☑ 批量 开": "☑ Batch on",
+        "📝 内容": "📝 Content",
+        "☑ 多选 开": "☑ Multi on",
+        "☑ 多选": "☑ Multi",
+        "📋 tag+特征": "📋 tag + traits",
+        "取消星标": "Unstar",
+        "星标置顶": "Star and pin",
+        "点击切换 原文 ↔ CHIP 芯片模式": "Switch between text and tag chips",
+        "点击开启暂停模式": "Turn pause mode on or off",
+        "调整置顶栏显示行数": "Change how many rows the pin bar shows",
+        "✏️ 备注": "✏️ Note",
+        "暂无收藏": "No favorites yet",
+        "📋 画师组合": "📋 Artist sets",
+        "📋 组合": "📋 Sets",
+        "📌 置顶": "📌 Pinned",
+        "A 搜索": "A Search",
+        "✨ 收藏 tag": "✨ Favorite tag",
+        "⬆ 最早": "⬆ Oldest",
+        "⬇ 最新": "⬇ Newest",
+        "加载筛选…": "Loading filters…",
+        "显示画师": "Show artists",
+        "暂无标签": "No tags yet",
+        "等待标签...": "Waiting for tags...",
+        "📄 打开原帖": "📄 Open the post",
+        "📌 暂无置顶画师": "📌 No pinned artists",
+        "📷 设置缩略图": "📷 Set thumbnail",
+        "API Key 管理": "API key",
+        "Google 翻译（无需 Key）": "Google Translate (no key)",
+        "• 仅支持": "• Only ",
+        "⏳ G站搜索中...": "⏳ Searching Gelbooru...",
+        "⏳ 搜索建议...": "⏳ Suggestions...",
+        "⏳ 正在加载...": "⏳ Loading...",
+        "⏳ 正在加载收藏的图片...": "⏳ Loading favorite images...",
+        "⭐ 收藏夹-画师": "⭐ Favorite artists",
+        "⭐ 星级": "⭐ Rating",
+        "上传音效": "Upload a sound",
+        "不覆盖": "Don't replace",
+        "也可点击上方 📷 按钮选择文件": "Or use the button above to pick a file",
+        "保存角色卡": "Save character card",
+        "分类:": "Category:",
+        "加载分类中...": "Loading categories...",
+        "发色": "Hair color",
+        "启用提示音": "Enable the sound",
+        "大模型翻译（更精准）": "LLM translation (more accurate)",
+        "尚未抽卡 — 点「抽一次」查看真实标签": "Nothing rolled yet. Click Roll once to see the tags.",
+        "已全部添加": "All of them are added",
+        "已全部添加，换关键词试试": "All of them are added. Try another word.",
+        "接口": "Endpoint",
+        "提供商": "Provider",
+        "提示音": "Sound",
+        "旧版": "Older",
+        "暂无收藏的提示词": "No saved prompts yet",
+        "最新版": "current",
+        "模式": "Mode",
+        "没有结果": "No results",
+        "百度翻译（推荐 · 手机号即开）": "Baidu Translate (phone number is enough)",
+        "瞳色": "Eye color",
+        "缩略图:": "Thumbnail:",
+        "覆盖（清空文件夹）": "Replace (empty the folder)",
+        "角色卡": "Character card",
+        "角色卡管理": "Character cards",
+        "译": "Tr",
+        "选择导入方式：": "How to import:",
+        "通用文本翻译": "General text translation",
+        "（无标签）": "(no tags)",
+        "＋ 添加自定义 Tag": "+ Add a custom tag",
+        "📁 移动到...": "📁 Move to...",
+        "📂 移动": "📂 Move",
+        "📥 导入收藏": "📥 Import favorites",
+        "🔍 分类": "🔍 Categories",
+        "🔍 搜索中...": "🔍 Searching...",
+        "🔔 提示音设置": "🔔 Sound",
+        "🖼 换图": "🖼 Change image",
+        "🖼️ 大图": "🖼️ Large",
+        "🗑 删除选中": "🗑 Delete selected",
+        "全选筛选": "Select filtered",
+        "📷 拖拽图像到此处导入提示词": "📷 Drop an image here to import its prompt",
+        "支持 WebUI / C 站等含提示词数据的图像": "Works with WebUI, Civitai, and other images that store a prompt",
+        "ComfyUI 生成的图像，因各工作流不同，复杂工作流可能无法正确读取": "ComfyUI images depend on the workflow. Complicated workflows may not read correctly.",
+        "• 仅支持最新版通用反推流生成的图像": "• Only images from the current generic-caption workflow are supported",
+        "• 旧版通用反推流生成的图像，读取的提示词可能不准确": "• Older generic-caption workflows may read the prompt wrong",
+        "大模型翻译填两样：开发者信息里的 APP ID，以及": "The LLM translator needs two values: the APP ID from the developer page, and the key from",
+        "。不要填通用翻译的 appid:密钥。两种模式的 Key 分开保存。": ". Don't paste the general-translation appid:secret. Each mode keeps its own key.",
+        "百度翻译申请：": "Baidu Translate signup:",
+        " → 开通通用翻译API（免费200万字符/月）→ 获取 APP ID 和密钥": " → turn on the general translation API (free monthly quota) → copy the APP ID and key",
+        "API Key 填写格式：": "API key format:",
+        "（冒号分隔）": " (separated by a colon)",
+        "填 DeepSeek API Key 后点「获取模型」。点开模型下拉框，在弹出列表顶部输入关键词，例如 GPT，只留下名字里含这些词的模型。": "Paste a DeepSeek API key, then click Fetch models. Open the model list and type a word, such as GPT, to keep only models whose names contain it.",
+        "先填 Base URL 和 API Key，再点「获取模型」。点开模型下拉框，在弹出列表顶部输入关键词，例如 GPT，只留下名字里含这些词的模型。": "Fill in the base URL and API key, then click Fetch models. Open the model list and type a word, such as GPT, to keep only models whose names contain it.",
+        "可疑": "Questionable",
+        "🟢普通": "🟢 General",
+        "🟡敏感": "🟡 Sensitive",
+        "🟠擦边": "🟠 Questionable",
+        "🔴深度": "🔴 Explicit",
+        "🟠 擦边": "🟠 Questionable",
+        "🔴 深度": "🔴 Explicit",
+        "🔘 全部": "🔘 All",
+        "🕐时间": "🕐 Time",
+        "⭐评分": "⭐ Score",
+        "导出收藏为 JSON 文件": "Export favorites as a JSON file",
+        "从 JSON 文件导入收藏": "Import favorites from a JSON file",
+        "暂无内容": "Nothing here",
+        "📂 预制": "📂 Presets",
+        "预制 tag": "Preset tags",
+        "✨ 收藏": "✨ Favorites",
+        "收藏 tag": "Favorite tags",
+        "Animadex 搜索": "Animadex search",
+        "翻译未翻译标签": "Translate tags that are still untranslated",
+        "🧩 合并": "🧩 Merge",
+        "合并相邻标签": "Merge neighboring tags",
+        "点击切换 原文 ↔ CHIP": "Switch between raw text and tag chips",
+        "⏭ 确认输出": "⏭ Confirm output",
+        "编辑完成后点此输出到下游": "Click to send the edited text downstream",
+        "使用上游输入": "Use the upstream input",
+        "叮咚": "Ding",
+        "两短": "Two beeps",
+        "上升音": "Rising tone",
+        "和弦": "Chord",
+        "曼波": "Mambo",
+        "曼波duang": "Mambo duang",
+        "曼波欧耶": "Mambo oh-yeah",
+        "曼波傻笑": "Mambo laugh",
+        "❤️ 最多喜欢": "❤️ Most liked",
+        "搜索角色名...": "Search character names...",
+        "发长": "Hair length",
+        "性别": "Gender",
+        "输入关键词搜索 AnimaDex": "Type to search AnimaDex",
+        "切换画师/角色模式 · 下拉筛选 · 点击卡片选中并输出": "Switch artist / character, use the filters, then click a card",
+        "🧬 身体特征": "🧬 Body",
+        "👗 服装": "👗 Clothing",
+        "🧘 姿势": "🧘 Pose",
+        "😊 表情": "😊 Expression",
+        "🌆 背景": "🌆 Background",
+        "💍 配饰": "💍 Accessories",
+        "🔖 其他": "🔖 Other",
+        "管理标签": "Manage tags",
+        "最前面": "Start",
+        "质量词后": "After quality",
+        "元标签后": "After meta",
+        "时间词后": "After time",
+        "人数后": "After count",
+        "角色后": "After character",
+        "安全词后": "After safety",
+        "画师后": "After artist",
+        "最后面": "End",
+        "留空自动填模型默认质量词": "Leave empty to use the model's default quality tags",
+        "逗号分隔系列名": "Series names, comma-separated",
+        "📋 完整提示词": "📋 Full prompt",
+        "直接填写。点 🌐 才翻译，不点就原样使用": "Type here. Click 🌐 to translate; otherwise this text is used as written.",
+        "质量词": "Quality",
+        "时间词": "Time",
+        "元标签": "Meta",
+        "安全词": "Safety",
+        "自然语言": "Natural language",
+        "分类明细": "Details",
+        "上衣": "Tops",
+        "下衣": "Bottoms",
+        "套装": "Outfit",
+        "画面效果": "Effects",
+        "🔖 未分类": "🔖 Uncategorized",
+        "📋 XML 预览": "📋 XML preview",
+        "未涵盖的标签": "Tags not covered above",
+        "画师名，逗号分隔": "Artist names, comma-separated",
+        "如: dusk \\(arknights\\)": "e.g. dusk \\(arknights\\)",
+        "发色/瞳色/体型等": "Hair, eyes, body...",
+        "与角色/物体/环境的互动": "Interaction with characters, objects, or the scene",
+        "🔒 过滤 NSFW": "🔒 Filter NSFW",
+        "🔓 含 NSFW": "🔓 Include NSFW",
+        "🔥 强制 NSFW": "🔥 Force NSFW",
+        "👕 服装": "👕 Clothing",
+        "🤸 姿势": "🤸 Pose",
+        "🏞️ 背景": "🏞️ Background",
+        "🎀 配饰": "🎀 Accessories",
+        "💡 光影": "💡 Lighting",
+        "✨ 风格": "✨ Style",
+        "（人数）": "(count)",
+        "一女": "1 girl",
+        "一男": "1 boy",
+        "两女": "2 girls",
+        "两男": "2 boys",
+        "一男一女": "1 girl, 1 boy",
+        "三女": "3 girls",
+        "四女": "4 girls",
+        "五女": "5 girls",
+        "单人": "Solo",
+        "多女": "Multiple girls",
+        "📋 选择角色后点「抽一次」，或直接排队（空结果会自动抽）": "📋 Pick a character and click Roll, or just queue (an empty result rolls automatically)",
+        "🃏 角色卡收藏": "🃏 Character cards",
+        "光辉": "Illustrious",
+        "千问 Image": "Qwen Image",
+        "质量/评分标签（为空时自动按模型模式填充预制词）": "Quality / score tags (leave empty to fill the model's defaults)",
+        "时间词：默认 year 2025（Anima 官方推荐保守时间）": "Time tag. Default is year 2025.",
+        "安全词：safe/sensitive/nsfw/explicit": "Safety tag: safe / sensitive / nsfw / explicit",
+        "元标签（可多选/多填）：highres, absurdres, anime screenshot, official art…": "Meta tags (several allowed): highres, absurdres, anime screenshot, official art…",
+        "人物计数 (1girl, 1boy...)": "Character count (1girl, 1boy...)",
+        "系列/版权标签": "Series / copyright tags",
+        "Aesthetic：去评分词；Anima：艺术家加@；Noob：艺术家不加@": "Aesthetic drops score tags. Anima prefixes artists with @. Noob does not.",
+        "转空格时自动跳过评分/评分/来源等保留前缀的标签": "Converting to spaces skips score, rating, source, and year tags.",
+        "转空格": "Convert to spaces",
+        "保留下划线": "Keep underscores",
+        "转义 ()": "Escape ()",
+        "不转义": "Don't escape",
+        "强制加 @": "Force @",
+        "由模型模式控制": "Follow the model",
+        "人物": "People",
+        "服饰": "Outfit",
+        "表情动作": "Expression & action",
+        "画面": "Image",
+        "环境": "Environment",
+        "场景": "Scene",
+        "镜头": "Camera",
+        "汉服": "Hanfu",
+        "魔法系": "Magic",
+        "对象": "Subject",
+        "身份": "Identity",
+        "二次元角色": "Anime character",
+        "年龄": "Age",
+        "皮肤": "Skin",
+        "身材": "Figure",
+        "脸型": "Face shape",
+        "头发": "Hair",
+        "面部": "Face",
+        "耳朵": "Ears",
+        "眉毛": "Eyebrows",
+        "眼睛": "Eyes",
+        "瞳孔": "Pupils",
+        "鼻子": "Nose",
+        "嘴巴": "Mouth",
+        "牙齿": "Teeth",
+        "舌头": "Tongue",
+        "指甲": "Nails",
+        "肩部": "Shoulders",
+        "胸部": "Chest",
+        "腰部": "Waist",
+        "腹部": "Abdomen",
+        "翅膀": "Wings",
+        "正装": "Formal wear",
+        "休闲装": "Casual",
+        "运动服": "Sportswear",
+        "泳装": "Swimwear",
+        "制服": "Uniform",
+        "外套": "Outerwear",
+        "盔甲": "Armor",
+        "裙子": "Skirt",
+        "与裙子互动": "Skirt interaction",
+        "裤子": "Pants",
+        "与裤子互动": "Pants interaction",
+        "袜子": "Socks",
+        "与袜子互动": "Sock interaction",
+        "材质": "Material",
+        "装饰": "Trim",
+        "花纹": "Pattern",
+        "鞋子": "Shoes",
+        "靴子": "Boots",
+        "鞋底": "Soles",
+        "领口": "Neckline",
+        "围巾": "Scarf",
+        "眼镜": "Glasses",
+        "面具": "Mask",
+        "手臂": "Arms",
+        "手": "Hands",
+        "手套": "Gloves",
+        "耳饰": "Earrings",
+        "头饰": "Headwear",
+        "帽子": "Hat",
+        "发饰": "Hair accessory",
+        "小装饰": "Small ornaments",
+        "首饰": "Jewelry",
+        "笑": "Smile",
+        "哭": "Cry",
+        "不开心": "Unhappy",
+        "蔑视": "Disdain",
+        "生气": "Angry",
+        "其他表情": "Other expressions",
+        "基础动作": "Basic actions",
+        "手部动作": "Hand actions",
+        "手部动作(拿着某物)": "Hands (holding)",
+        "手部动作(放在某地)": "Hands (resting)",
+        "手部动作(抓着某物)": "Hands (gripping)",
+        "腿部动作": "Leg actions",
+        "其他动作": "Other actions",
+        "画质": "Image quality",
+        "艺术风格": "Art style",
+        "艺术类型": "Art type",
+        "艺术派系": "Art movement",
+        "艺术家风格": "Artist style",
+        "写实": "Realism",
+        "素描": "Sketch",
+        "画笔": "Brush",
+        "颜色": "Color",
+        "季节": "Season",
+        "天气": "Weather",
+        "大自然": "Nature",
+        "水": "Water",
+        "天空": "Sky",
+        "云": "Clouds",
+        "室外": "Outdoor",
+        "城市": "City",
+        "室内": "Indoor",
+        "地板": "Floor",
+        "家具": "Furniture",
+        "床上用品": "Bedding",
+        "浴室": "Bathroom",
+        "学习用品": "Stationery",
+        "数码设备": "Devices",
+        "餐具": "Tableware",
+        "乐器": "Instruments",
+        "其它物品": "Other items",
+        "武器": "Weapons",
+        "食物": "Food",
+        "动物": "Animals",
+        "植物": "Plants",
+        "特写镜头": "Close-up",
+        "其他构图": "Other composition",
+        "镜头角度": "Camera angle",
+        "效果": "Effects",
+        "主角动作": "Lead action",
+        "唐风:": "Tang style",
+        "上杉": "Upper garment",
+        "长上杉": "Long upper garment",
+        "齐胸破裙": "Chest-high skirt",
+        "齐胸褶裙": "Chest-high pleated skirt",
+        "系带": "Ties",
+        "披帛": "Shawl",
+        "宋风:": "Song style",
+        "短衫": "Short jacket",
+        "长衫": "Long robe",
+        "百褶裙": "Pleated skirt",
+        "宋抹": "Song chest wrap",
+        "明风:": "Ming style",
+        "领子": "Collar",
+        "魔法1.0": "Magic 1.0",
+        "魔法1.5": "Magic 1.5",
+        "衣装": "Costume",
+        "头部饰品": "Head ornaments",
+        "上身装饰": "Upper-body ornaments",
+        "下身装饰": "Lower-body ornaments",
+        "全身装饰": "Full-body ornaments",
+        "鞋袜": "Footwear",
+        "动作": "Action",
+        "成年限定限制级": "Adult only",
+        "脖子": "Neck",
+        "摆位": "Placement",
+        "作品角色": "Series character",
+        "品控": "Quality control",
+        "图片类型": "Image type",
+        "画风": "Art style",
+        "构图方式": "Composition",
+        "制图特效": "Image effects",
+        "色彩": "Color",
+        "打码方式": "Censoring",
+        "图片杂件": "Image extras",
+        "艺术破格": "Art break",
+        "花卉": "Flowers",
+        "天空气象": "Sky & weather",
+        "建筑物": "Buildings",
+        "糖果零食": "Candy & snacks",
+        "主食": "Staples",
+        "水果": "Fruit",
+        "饮料": "Drinks",
+        "蔬菜与香料": "Vegetables & spices",
+        "谷制品": "Grain foods",
+        "肉类与海鲜": "Meat & seafood",
+        "乳制品": "Dairy",
+        "调味料": "Seasonings",
+        "👁 隐藏": "👁 Hide",
+        "👁 显示全部": "👁 Show all",
+        "✕ 取消": "✕ Cancel",
+        "📥 插入全部": "📥 Insert all",
+        "📁 批量分类": "📁 Categorize",
+        "🗑 删除所选": "🗑 Delete selected",
+        "标签管理": "Manage tags",
+        "按名称": "By name",
+        "手动顺序": "Manual order",
+        "🟠 可疑": "🟠 Questionable",
+        "🔴 明确": "🔴 Explicit",
+        "💇 发型": "💇 Hair",
+        "👁 眼睛": "👁 Eyes",
+        "💪 身体": "💪 Body",
+        "🔥 角色 (AnimaDex)": "🔥 Character (AnimaDex)",
+        "🎨 画师 (AnimaDex)": "🎨 Artist (AnimaDex)",
+        "↑ 旧→新": "↑ Oldest first",
+        "↓ 新→旧": "↓ Newest first",
+        "📦 临时": "📦 Temp",
+        "✏️ 编辑提示词": "✏️ Edit prompt",
+        "💾 保存提示词": "💾 Save prompt",
+        "B站": "Bilibili",
+        "RH国际": "RH.AI",
+        "RH中国": "RH.CN",
+        "求 star": "Star this",
+        "弹窗不透明度": "Popup opacity",
+        "模糊度": "Blur",
+        "无背景": "No background",
+        "内置立绘": "Built-in art",
+        "底色": "Background",
+        "区块": "Panel",
+        "标题": "Title",
+        "边框": "Border",
+        "强调": "Accent",
+        "文字": "Text",
+        "🏷 常规": "🏷 General",
+        "无背景也可调：不透明度越低越能看见后面的工作区；模糊是毛玻璃，透过弹窗虚化后面的画面，不会把字糊掉。": "With no background, a lower opacity shows the workspace behind the popup. Blur is frosted glass over that workspace and does not blur the text.",
+        "不透明度越低越能看见背景图；模糊只糊背景图，不会把字糊掉。": "A lower opacity shows more of the background image. Blur only softens that image, not the text.",
+        "当前未检测到浏览器硬件加速。已开启模糊特效，若感到卡顿请关闭此项，或到浏览器设置里打开硬件加速。": "Hardware acceleration was not detected. Blur is on. Turn this off if the page stutters, or enable hardware acceleration in the browser.",
+        "当前未检测到浏览器硬件加速。未勾选时会减弱毛玻璃等特效以减轻卡顿；勾选后可恢复完整特效。": "Hardware acceleration was not detected. Left off, frosted-glass effects stay lighter so the page does not stutter. Turn it on to restore the full effect.",
+        "📌 取消置顶": "📌 Unpin",
+        "备注仅支持 D站收藏": "Notes only work on Danbooru favorites",
+        "🔤 原始": "🔤 Raw",
+        "📝 完整提示词": "📝 Full prompt",
+        "钴蓝": "Cobalt",
+        "薄荷": "Mint",
+        "黑色": "Black"
     };
 
     function coerceLocale(raw) {
@@ -1305,8 +1920,23 @@
         DanbooruBrowser: ["image", "全部标签", "质量/元标签", "数量标签", "角色标签", "系列标签", "画师标签", "常规标签", "未分类标签"],
         GelbooruBrowser: ["image", "全部标签", "质量/元标签", "数量标签", "角色标签", "系列标签", "画师标签", "常规标签", "未分类标签"],
         DanbooruTagClassifier: ["全部标签", "质量/元标签", "计数标签", "角色标签", "系列标签", "画师标签", "身体特征标签", "服装标签", "姿势标签", "表情标签", "背景标签", "配饰标签", "其他标签", "未分类标签"],
-        TagMapper: ["状态", "全部映射", "剩余未分类"]
+        TagMapper: ["状态", "全部映射", "剩余未分类"],
+        ArtistPicker: ["画师标签"]
     };
+
+    var NODE_TITLE = {
+        ArtistPicker: ["画师选择", "Artist Picker"]
+    };
+
+    function animaApplyNodeTitle(node) {
+        if (!node) return;
+        var pair = NODE_TITLE[node.type];
+        if (!pair) return;
+        var cur = String(node.title || "").trim();
+        if (cur && pair.indexOf(cur) < 0 && cur !== String(node.type || "")) return;
+        var next = animaIsZh() ? pair[0] : pair[1];
+        if (node.title !== next) node.title = next;
+    }
 
     function animaPortDisplay(zh) {
         if (zh == null || zh === "") return zh;
@@ -1351,6 +1981,7 @@
             if (!graph || !graph._nodes) return;
             for (var i = 0; i < graph._nodes.length; i++) {
                 var node = graph._nodes[i];
+                animaApplyNodeTitle(node);
                 var zhNames = node._animaPortZhNames || PORT_ZH[node.type];
                 if (zhNames) animaApplyOutputLabels(node, zhNames);
             }
@@ -1370,6 +2001,122 @@
         try { fetch("/gelbooru_anima/set_language", { method: "POST", headers: hdr, body: body }); } catch (e2) {}
     }
 
+
+    var ANIMA_COMBO_EN = {"转空格": "Convert to spaces", "保留下划线": "Keep underscores", "(无)": "(none)"};
+    var ANIMA_COMBO_ZH = {"Convert to spaces": "转空格", "Keep underscores": "保留下划线", "(none)": "(无)"};
+    function animaWidgetText(src) {
+        if (typeof src !== "string" || !src) return src;
+        if (animaIsZh()) return ANIMA_COMBO_ZH[src] || src;
+        if (ANIMA_COMBO_EN[src]) return ANIMA_COMBO_EN[src];
+        if (Object.prototype.hasOwnProperty.call(EN, src) && EN[src]) return EN[src];
+        return src;
+    }
+    function animaWidgetField(el) {
+        if (!el || !el.querySelector) return el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT") ? el : null;
+        if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") return el;
+        return el.querySelector("textarea,input");
+    }
+    function animaApplyPlaceholder(el, src) {
+        if (!el || typeof src !== "string" || !src) return;
+        if (!el.getAttribute("data-anima-ph")) el.setAttribute("data-anima-ph", src);
+        var shown = animaWidgetText(el.getAttribute("data-anima-ph") || src);
+        if (el.placeholder !== shown) el.placeholder = shown;
+    }
+    function animaPatchDomPlaceholders() {
+        try {
+            var list = document.querySelectorAll("textarea, input");
+            for (var i = 0; i < list.length; i++) {
+                var el = list[i];
+                var src = el.getAttribute("data-anima-ph") || el.placeholder || "";
+                if (!src || !/[\u4e00-\u9fff]/.test(el.getAttribute("data-anima-ph") || src)) continue;
+                animaApplyPlaceholder(el, src);
+            }
+        } catch (e) {}
+    }
+    function animaLocalizeWidgets(node) {
+        if (!node || !node.widgets) return;
+        node.widgets.forEach(function (w) {
+            var opts = w.options;
+            if (!opts) opts = w.options = {};
+            if (!w._animaI18n) w._animaI18n = {};
+            var bag = w._animaI18n;
+            function remember(key, cur) {
+                if (bag[key] == null && typeof cur === "string" && cur) bag[key] = cur;
+                return bag[key] != null ? bag[key] : cur;
+            }
+            ["placeholder", "tooltip", "label_on", "label_off", "on", "off"].forEach(function (k) {
+                if (typeof opts[k] !== "string" && bag[k] == null) return;
+                var src = remember(k, opts[k]);
+                if (typeof src === "string" && src) opts[k] = animaWidgetText(src);
+            });
+            if (typeof w.tooltip === "string" || bag.wtooltip) {
+                var st = remember("wtooltip", w.tooltip);
+                if (typeof st === "string" && st) w.tooltip = animaWidgetText(st);
+            }
+            var el = null;
+            try { el = w.element || w.inputEl; } catch (eEl) { el = w.element; }
+            var field = animaWidgetField(el);
+            var phSrc = bag.placeholder || bag.elph || (typeof opts.placeholder === "string" ? opts.placeholder : "") || (field && field.placeholder) || "";
+            if (phSrc) {
+                if (!bag.elph) bag.elph = phSrc;
+                opts.placeholder = animaWidgetText(bag.elph);
+                animaApplyPlaceholder(field, bag.elph);
+            }
+            if (Array.isArray(opts.values)) {
+                var restored = [];
+                var dirty = false;
+                for (var i = 0; i < opts.values.length; i++) {
+                    var v = opts.values[i];
+                    var back = (typeof v === "string" && ANIMA_COMBO_ZH[v]) ? ANIMA_COMBO_ZH[v] : v;
+                    restored.push(back);
+                    if (back !== v) dirty = true;
+                }
+                if (dirty) opts.values = restored;
+                if (typeof w.value === "string" && ANIMA_COMBO_ZH[w.value] && opts.values.indexOf(ANIMA_COMBO_ZH[w.value]) >= 0) {
+                    w.value = ANIMA_COMBO_ZH[w.value];
+                }
+                if (!opts._animaGetOptionLabel) {
+                    opts._animaGetOptionLabel = function (val) {
+                        return animaWidgetText(String(val == null ? "" : val));
+                    };
+                }
+                opts.getOptionLabel = opts._animaGetOptionLabel;
+                opts.values = opts.values.slice();
+            }
+        });
+        try { node.setDirtyCanvas(true, true); } catch (e) {}
+    }
+    function animaEachGraphNode(fn) {
+        var seenG = [];
+        var seenN = [];
+        function has(arr, item) {
+            for (var i = 0; i < arr.length; i++) if (arr[i] === item) return true;
+            return false;
+        }
+        function walk(g) {
+            if (!g || has(seenG, g)) return;
+            seenG.push(g);
+            var nodes = g._nodes || g.nodes || [];
+            for (var i = 0; i < nodes.length; i++) {
+                if (has(seenN, nodes[i])) continue;
+                seenN.push(nodes[i]);
+                fn(nodes[i]);
+            }
+            var subs = g.subgraphs || g._subgraphs;
+            if (subs && typeof subs.values === "function") {
+                var list = Array.from(subs.values());
+                for (var j = 0; j < list.length; j++) walk(list[j]);
+            }
+        }
+        try { if (w.app) walk(w.app.graph); } catch (e1) {}
+        try { if (w.app && w.app.canvas) walk(w.app.canvas.graph); } catch (e2) {}
+        try { if (w.app) walk(w.app.rootGraph); } catch (e3) {}
+    }
+    function animaLocalizeAllWidgets() {
+        try { animaEachGraphNode(animaLocalizeWidgets); } catch (e2) {}
+        animaPatchDomPlaceholders();
+    }
+
     w.animaLang = animaLang;
     w.animaIsZh = animaIsZh;
     w.animaTxt = animaTxt;
@@ -1382,11 +2129,13 @@
         var lastLocale = "";
         function onLocaleMaybeChanged() {
             if (!liveAppLocale()) pullServerLocale();
+            animaPatchDomPlaceholders();
             var cur = rawLocale();
             if (cur === lastLocale) return;
             lastLocale = cur;
             syncBackend();
             animaReapplyAllPortLabels();
+            animaLocalizeAllWidgets();
         }
         syncBackend();
         setTimeout(syncBackend, 800);
@@ -1402,19 +2151,32 @@
                         syncBackend();
                         setTimeout(animaReapplyAllPortLabels, 300);
                         setTimeout(animaReapplyAllPortLabels, 1500);
+                        setTimeout(animaLocalizeAllWidgets, 400);
+                        setTimeout(animaLocalizeAllWidgets, 1600);
                     },
                     async beforeRegisterNodeDef(nodeType, nodeData) {
                         var zhNames = PORT_ZH[nodeData && nodeData.name];
-                        if (!zhNames) return;
+                        var ours = !!(zhNames || (nodeData && /Anima|Danbooru|Gelbooru|Newbie|Prompt/.test(nodeData.name || "")));
+                        if (!ours) return;
                         var onCreated = nodeType.prototype.onNodeCreated;
                         nodeType.prototype.onNodeCreated = function () {
                             onCreated?.apply(this, arguments);
                             var node = this;
-                            function apply() { animaApplyOutputLabels(node, zhNames); }
+                            function apply() {
+                                if (zhNames) animaApplyOutputLabels(node, zhNames);
+                                animaApplyNodeTitle(node);
+                                animaLocalizeWidgets(node);
+                            }
                             apply();
                             setTimeout(apply, 200);
                             setTimeout(apply, 600);
                             setTimeout(apply, 1500);
+                        };
+                        var onConfigured = nodeType.prototype.onConfigure;
+                        nodeType.prototype.onConfigure = function () {
+                            if (onConfigured) onConfigured.apply(this, arguments);
+                            var node = this;
+                            setTimeout(function () { animaLocalizeWidgets(node); }, 0);
                         };
                     }
                 });

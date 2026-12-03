@@ -116,9 +116,9 @@ export function openPromptFavPopup(node, currentText, onSelect) {
         }
     }
     async function renderTagChips(container, text, _mergeMode, _mergeSelected, _onMergeChanged) {
-        container.innerHTML = '<span style="color:var(--anima-mute);">加载中...</span>';
+        container.innerHTML = '<span style="color:var(--anima-mute);">' + animaTxt("加载中...") + '</span>';
         var tags = text.split(",").map(function(t){ return t.trim(); }).filter(Boolean);
-        if (!tags.length) { container.innerHTML = '<span style="color:var(--anima-mute);">无标签</span>'; return; }
+        if (!tags.length) { container.innerHTML = '<span style="color:var(--anima-mute);">' + animaTxt("无标签") + '</span>'; return; }
         if (!_tagColorCache2) {
             try {
                 var cr = await fetch("/danbooru_anima/tag_colors");
@@ -182,7 +182,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
             // ── ↩ 拆分解合并块 ──
             if (tag.indexOf("; ") >= 0) {
                 var _unmerge3 = document.createElement("span");
-                _unmerge3.textContent = "↩"; _unmerge3.title = "拆分解";
+                _unmerge3.textContent = "↩"; _unmerge3.title = animaTxt("拆分解");
                 _unmerge3.style.cssText = "cursor:pointer;font-size:10px;color:#ffd93d;margin-left:4px;";
                 _unmerge3.onclick = function(ev3) {
                     ev3.stopPropagation();
@@ -212,7 +212,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                 cnLab.className = "anima-chip-cn";
                 cnLab.textContent = cn;
                 cnLab.style.cssText = "cursor:pointer;";
-                cnLab.title = "点击纠正翻译";
+                cnLab.title = animaTxt("点击纠正翻译");
                 cnLab.onclick = function(ev) {
                     ev.stopPropagation();
                     var inp = document.createElement("input");
@@ -230,7 +230,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                 noCn.className = "anima-chip-cn";
                 noCn.textContent = "+";
                 noCn.style.cssText = "cursor:pointer;opacity:.7;";
-                noCn.title = "添加翻译";
+                noCn.title = animaTxt("添加翻译");
                 noCn.onclick = function(ev) {
                     ev.stopPropagation();
                     var inp = document.createElement("input");
@@ -249,8 +249,8 @@ export function openPromptFavPopup(node, currentText, onSelect) {
         var _stillUnknown = tags.filter(function(t){ return !_tagTranslationCache2[t]; });
         if (_stillUnknown.length > 0) {
             var _trBtn = document.createElement("span");
-            _trBtn.textContent = "🌐 翻译 " + _stillUnknown.length + " 个未翻译标签";
-            _trBtn.title = "调用云端翻译";
+            _trBtn.textContent = animaTxt("🌐 翻译 ") + _stillUnknown.length + " 个未翻译标签";
+            _trBtn.title = animaTxt("调用云端翻译");
             _trBtn.style.cssText = "display:inline-flex;align-items:center;padding:5px 12px;margin:6px 2px;border-radius:8px;background:linear-gradient(180deg,rgba(var(--anima-accent-range-rgb),.22),rgba(var(--anima-accent-hi-rgb),.10));color:var(--anima-ink-mid);cursor:pointer;font-size:11px;font-weight:600;border:1px solid rgba(var(--anima-accent-soft-rgb),.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);";
             _trBtn.onclick = async function() {
                 var btn = this;
@@ -259,8 +259,8 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                 var _curText = window._pfMergedText2 || text;
                 var tags = _curText.split(",").map(function(s){return s.trim();}).filter(Boolean);
                 var _stillUnknown2 = tags.filter(function(t){ return !_tagTranslationCache2[t] || t.indexOf("; ") >= 0; });
-                if (!_stillUnknown2.length) { btn.textContent = "🌐 全部已翻译"; btn.style.pointerEvents = ""; return; }
-                if (!_stillUnknown2.length) { btn.textContent = "🌐 全部已翻译"; btn.style.pointerEvents = ""; return; }
+                if (!_stillUnknown2.length) { btn.textContent = animaTxt("🌐 全部已翻译"); btn.style.pointerEvents = ""; return; }
+                if (!_stillUnknown2.length) { btn.textContent = animaTxt("🌐 全部已翻译"); btn.style.pointerEvents = ""; return; }
                 var _apiTags = [];
                 var _mergedExtra = {}; // { index: mergedBlockOriginal }
                 for (var si = 0; si < _stillUnknown2.length; si++) {
@@ -275,7 +275,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                 }
                 var _fields = window.animaTranslateFields();
                 var _missFav = window.animaTransConfigError(_fields.cfg);
-                if (_missFav) { alert(_missFav); btn.textContent = "🌐 翻译 " + _stillUnknown2.length + " 个未翻译标签"; btn.style.pointerEvents = ""; return; }
+                if (_missFav) { alert(_missFav); btn.textContent = animaTxt("🌐 翻译 ") + _stillUnknown2.length + " 个未翻译标签"; btn.style.pointerEvents = ""; return; }
                 var _prov = _fields.provider;
                 var _apiKey = _fields.api_key;
                 var _mod = _fields.model;
@@ -329,7 +329,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                         }
                     } else { }
                 } catch(e) { console.error("[favorites] 翻译异常:", e); }
-                btn.textContent = "🌐 翻译 " + tags.filter(function(t){ return !_tagTranslationCache2[t]; }).length + " 个未翻译标签";
+                btn.textContent = animaTxt("🌐 翻译 ") + tags.filter(function(t){ return !_tagTranslationCache2[t]; }).length + " 个未翻译标签";
                 btn.style.pointerEvents = "";
                 // 重渲染
                 var _curC = container.parentElement ? container : (_b2 && _b2.querySelector("[data-pf-container]")) || container;
@@ -364,7 +364,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
             cnLab.className = "anima-chip-cn";
             cnLab.textContent = newCn;
             cnLab.style.cssText = "cursor:pointer;";
-            cnLab.title = "点击纠正翻译";
+            cnLab.title = animaTxt("点击纠正翻译");
             cnLab.onclick = function(ev) {
                 ev.stopPropagation();
                 var inp2 = document.createElement("input");
@@ -388,12 +388,12 @@ export function openPromptFavPopup(node, currentText, onSelect) {
         dialog.innerHTML = "";
         const titleRow = $el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" } });
         const titleLeft = $el("div", { style: { display: "flex", alignItems: "center", gap: "8px" } });
-        const title = $el("span", { textContent: "💾 提示词收藏夹", style: { fontSize: "18px", fontWeight: "bold", color: "var(--anima-ink)" } });
+        const title = $el("span", { textContent: animaTxt("💾 提示词收藏夹"), style: { fontSize: "18px", fontWeight: "bold", color: "var(--anima-ink)" } });
         // ── 通过图像导入按钮 ──
         var _importFileInput = null;
         const importImgBtn = $el("span", {
-            textContent: "📷 通过图像导入提示词",
-            title: "从图像中自动提取提示词",
+            textContent: animaTxt("📷 通过图像导入提示词"),
+            title: animaTxt("从图像中自动提取提示词"),
             style: { padding: "3px 10px", borderRadius: "4px", background: "var(--anima-title)", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "11px", fontWeight: "bold" },
             onclick: () => {
                 if (!_importFileInput) {
@@ -442,7 +442,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
         var importNote = $el("div", {
             style: { color: "var(--anima-mute)", fontSize: "12px", marginBottom: "10px", lineHeight: "1.5", padding: "10px 8px", background: "rgba(var(--anima-bg-deep-rgb),.32)", borderRadius: "4px", border: "2px dashed var(--anima-title)", textAlign: "center", cursor: "pointer", transition: "border-color 0.2s", minHeight: "40px", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }
         });
-        importNote.innerHTML = '<div style="color:var(--anima-accent-soft);font-size:12px;font-weight:bold;margin-bottom:4px;">📷 拖拽图像到此处导入提示词</div><div style="font-size:10px;">支持 WebUI / C 站等含提示词数据的图像<br>ComfyUI 生成的图像，因各工作流不同，复杂工作流可能无法正确读取<br>• 仅支持<b>最新版</b>通用反推流生成的图像<br>• <b>旧版</b>通用反推流生成的图像，读取的提示词可能不准确<br><span style="color:var(--anima-mute);margin-top:4px;">也可点击上方 📷 按钮选择文件</span></div>';
+        importNote.innerHTML = '<div style="color:var(--anima-accent-soft);font-size:12px;font-weight:bold;margin-bottom:4px;">' + animaTxt("📷 拖拽图像到此处导入提示词") + '</div><div style="font-size:10px;">' + animaTxt("支持 WebUI / C 站等含提示词数据的图像") + '<br>' + animaTxt("ComfyUI 生成的图像，因各工作流不同，复杂工作流可能无法正确读取") + '<br>' + animaTxt("• 仅支持最新版通用反推流生成的图像") + '<br>' + animaTxt("• 旧版通用反推流生成的图像，读取的提示词可能不准确") + '<br><span style="color:var(--anima-mute);margin-top:4px;">' + animaTxt("也可点击上方 📷 按钮选择文件") + '</span></div>';
         dialog.appendChild(importNote);
         // ── 拖拽事件 ──
         importNote.ondragover = function(ev) { ev.preventDefault(); ev.stopPropagation(); importNote.style.borderColor = "var(--anima-accent-soft)"; importNote.style.background = "var(--anima-well)"; };
@@ -479,7 +479,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
 
         // 新建/保存按钮
         var _saveBtn = $el("span", {
-            textContent: "💾 保存当前节点内提示词",
+            textContent: animaTxt("💾 保存当前节点内提示词"),
             style: { padding: "6px 14px", borderRadius: "4px", background: "#e94560", color: "#fff", cursor: "pointer", fontSize: "13px", fontWeight: "bold", display: "inline-block", marginBottom: "12px" },
             onclick: function() {
                 if (!currentText || !currentText.trim()) { alert("当前节点提示词为空"); return; }
@@ -523,14 +523,14 @@ export function openPromptFavPopup(node, currentText, onSelect) {
 
         // 文件夹栏
         const folderBar = $el("div", { style: { display: "flex", gap: "4px", flexWrap: "wrap", marginBottom: "10px", padding: "4px 0", borderBottom: "1px solid var(--anima-title)" } });
-        const allTab = $el("span", { textContent: "📂 全部", style: { padding: "3px 10px", borderRadius: "3px", cursor: "pointer", fontSize: "12px", background: !_activeFolder ? "var(--anima-title)" : "transparent", color: !_activeFolder ? "var(--anima-accent-soft)" : "var(--anima-mute)" }, onclick: () => { _activeFolder = ""; render(); } });
+        const allTab = $el("span", { textContent: animaTxt("📂 全部"), style: { padding: "3px 10px", borderRadius: "3px", cursor: "pointer", fontSize: "12px", background: !_activeFolder ? "var(--anima-title)" : "transparent", color: !_activeFolder ? "var(--anima-accent-soft)" : "var(--anima-mute)" }, onclick: () => { _activeFolder = ""; render(); } });
         folderBar.appendChild(allTab);
         // 未分类
         const uncatTab = $el("span", { textContent: animaTxt("📂 未分类"), style: { padding: "3px 10px", borderRadius: "3px", cursor: "pointer", fontSize: "12px", background: _activeFolder === "__uncat__" ? "var(--anima-title)" : "transparent", color: _activeFolder === "__uncat__" ? "var(--anima-accent-soft)" : "var(--anima-mute)" }, onclick: () => { _activeFolder = "__uncat__"; _composerTab = false; render(); } });
         folderBar.appendChild(uncatTab);
         // ── 创作器分类（特殊图标，仅当 source=composer 或有 composer 数据时显示）──
         if (_source === "composer" || _prompts.some(function(p){ return p.source === "composer"; })) {
-            var composerTab = $el("span", { textContent: "✏️ 创作器", style: { padding: "3px 10px", borderRadius: "3px", cursor: "pointer", fontSize: "12px", background: _composerTab ? "var(--anima-title)" : "transparent", color: _composerTab ? "var(--anima-accent-soft)" : "#ce93d8", border: _composerTab ? "1px solid var(--anima-title)" : "1px solid transparent", fontWeight: _composerTab ? "bold" : "normal" }, onclick: () => { _activeFolder = ""; _composerTab = true; _activeComposerSub = ""; render(); } });
+            var composerTab = $el("span", { textContent: animaTxt("✏️ 创作器"), style: { padding: "3px 10px", borderRadius: "3px", cursor: "pointer", fontSize: "12px", background: _composerTab ? "var(--anima-title)" : "transparent", color: _composerTab ? "var(--anima-accent-soft)" : "#ce93d8", border: _composerTab ? "1px solid var(--anima-title)" : "1px solid transparent", fontWeight: _composerTab ? "bold" : "normal" }, onclick: () => { _activeFolder = ""; _composerTab = true; _activeComposerSub = ""; render(); } });
             folderBar.appendChild(composerTab);
         }
         for (const f of _folders) {
@@ -573,11 +573,11 @@ export function openPromptFavPopup(node, currentText, onSelect) {
         }
         // ── 多选 ──
         var _batchBtn = document.createElement("span");
-        _batchBtn.textContent = _batchSelMode ? "☑ 多选 开" : "☑ 多选"; _batchBtn.title = animaTxt("多选模式");
+        _batchBtn.textContent = _batchSelMode ? animaTxt("☑ 多选 开") : animaTxt("☑ 多选"); _batchBtn.title = animaTxt("多选模式");
         _batchBtn.style.cssText = "padding:3px 10px;border-radius:3px;cursor:pointer;font-size:12px;background:" + (_batchSelMode ? "#e94560" : "rgba(255,255,255,0.06)") + ";color:" + (_batchSelMode ? "#fff" : "var(--anima-mute)") + ";margin-left:8px;user-select:none;display:inline-block;border:1px solid rgba(255,255,255,0.15);";
         _batchBtn.onclick = function() {
             _batchSelMode = !_batchSelMode; _batchSelIds = {};
-            _batchBtn.textContent = _batchSelMode ? "☑ 多选 开" : "☑ 多选";
+            _batchBtn.textContent = _batchSelMode ? animaTxt("☑ 多选 开") : animaTxt("☑ 多选");
             _batchBtn.style.background = _batchSelMode ? "#e94560" : "transparent";
             _batchBtn.style.color = _batchSelMode ? "#fff" : "var(--anima-mute)";
             _refreshBatchBar(); render();
@@ -590,10 +590,10 @@ export function openPromptFavPopup(node, currentText, onSelect) {
             _batchActionBar.innerHTML = ""; _batchActionBar.style.display = _batchSelMode ? "flex" : "none";
             if (!_batchSelMode) return;
             var _s = Object.keys(_batchSelIds), _cnt = _s.length;
-            _batchActionBar.appendChild($el("span", { textContent: "已选 "+_cnt+" 项", style: { color:"var(--anima-mute)", fontSize:"11px" } }));
+            _batchActionBar.appendChild($el("span", { textContent: animaTxt("已选 ")+_cnt+animaTxt(" 项"), style: { color:"var(--anima-mute)", fontSize:"11px" } }));
             if (_cnt > 0) {
                 var _ms = $el("select", { style: { padding:"2px 6px", borderRadius:"3px", border:"1px solid var(--anima-title)", background:"var(--anima-well)", color:"#b0bec5", fontSize:"11px", cursor:"pointer" } });
-                _ms.innerHTML = '<option value="">📁 移动到...</option>';
+                _ms.innerHTML = '<option value="">' + animaTxt("📁 移动到...") + '</option>';
                 for (var _fi=0;_fi<_folders.length;_fi++) { var _f=_folders[_fi]; var _o=document.createElement("option"); _o.value=_f; _o.textContent=_f; _ms.appendChild(_o); }
                 _ms.onchange = async function() { var _fv=_ms.value; if(!_fv)return; if(!confirm("移动 "+_cnt+" 条到「"+_fv+"」？")){_ms.value="";return;}
                     await fetch("/danbooru_anima/prompt_favorites/batch_move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:_s,folder:_fv})});
@@ -627,7 +627,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
             }
         }
         if (!filtered.length) {
-            list.innerHTML = '<div style="text-align:center;color:var(--anima-mute);padding:30px;font-size:13px;grid-column:1/-1;">暂无收藏的提示词</div>';
+            list.innerHTML = '<div style="text-align:center;color:var(--anima-mute);padding:30px;font-size:13px;grid-column:1/-1;">' + animaTxt("暂无收藏的提示词") + '</div>';
         } else {
             for (const p of filtered) {
                 const card = $el("div", { style: { display: "flex", gap: "8px", background: "rgba(var(--anima-well-rgb),.28)", borderRadius: "6px", padding: "8px", border: "1px solid rgba(255,255,255,.08)", alignItems: "center" } });
@@ -663,7 +663,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                 }
                 // 文本 + 模型标识
                 const info = $el("div", { style: { flex: "0 1 auto", maxWidth: "200px", minWidth: 0 } });
-                const tagBadge = p.model_tag ? $el("span", { textContent: p.model_tag, style: { display: "inline-block", padding: "1px 6px", borderRadius: "3px", fontSize: "10px", background: ({"Anima":"#e94560","Noob":"var(--anima-accent-soft)","光辉":"#ffd93d","Z image":"#6bcb77"})[p.model_tag] || "#888", color: "#fff", marginBottom: "4px" } }) : null;
+                const tagBadge = p.model_tag ? $el("span", { textContent: animaTxt(p.model_tag), style: { display: "inline-block", padding: "1px 6px", borderRadius: "3px", fontSize: "10px", background: ({"Anima":"#e94560","Noob":"var(--anima-accent-soft)","光辉":"#ffd93d","Z image":"#6bcb77"})[p.model_tag] || "#888", color: "#fff", marginBottom: "4px" } }) : null;
                 if (tagBadge) info.appendChild(tagBadge);
                 const fullText = p.text || "";
                 const textEl = $el("div", { textContent: fullText.length > 60 ? fullText.slice(0, 60) + "..." : fullText, style: { fontSize: "12px", color: "#b0bec5", lineHeight: "1.4", wordBreak: "break-all", cursor: "pointer" }, onclick: () => {
@@ -674,10 +674,10 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                     _b2.classList.add("anima-fav-popup");
                     _b2.onmouseup = function(){ var nw = Math.max(360, _b2.offsetWidth); var nh = Math.max(260, _b2.offsetHeight); if (nw !== _pfPreviewSize.w || nh !== _pfPreviewSize.h) { _pfPreviewSize.w = nw; _pfPreviewSize.h = nh; localStorage.setItem("db_pf_preview_size", JSON.stringify(_pfPreviewSize)); } };
                     const _h2 = $el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", gap: "8px", flexWrap: "wrap" } });
-                    _h2.innerHTML = '<span style=\"font-size:15px;font-weight:700;color:var(--anima-ink);letter-spacing:.02em;\">📝 完整提示词</span>';
+                    _h2.innerHTML = '<span style=\"font-size:15px;font-weight:700;color:var(--anima-ink);letter-spacing:.02em;\">' + animaTxt('📝 完整提示词') + '</span>';
                     const _h2Tools = $el("div", { style: { display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginLeft: "auto" } });
                     // ── @ 一键复制画师标签（ANIMA 格式：@ 开头 / 权重括号内 @ 开头） ──
-                    var _copyArtistBtn = $el("span", { textContent: "@ 复制画师", title: "一键复制本提示词中的画师标签（ANIMA 格式）", style: { cursor: "pointer", fontSize: "11px", color: "#ce93d8", background: "rgba(206,147,216,0.12)", border: "1px solid rgba(206,147,216,0.35)", borderRadius: "6px", padding: "3px 10px", marginRight: "8px", userSelect: "none", transition: "all .15s ease" } });
+                    var _copyArtistBtn = $el("span", { textContent: animaTxt("@ 复制画师"), title: animaTxt("一键复制本提示词中的画师标签（ANIMA 格式）"), style: { cursor: "pointer", fontSize: "11px", color: "#ce93d8", background: "rgba(206,147,216,0.12)", border: "1px solid rgba(206,147,216,0.35)", borderRadius: "6px", padding: "3px 10px", marginRight: "8px", userSelect: "none", transition: "all .15s ease" } });
                     _copyArtistBtn.onmouseover = function(){ this.style.background = "rgba(206,147,216,0.25)"; this.style.transform = "translateY(-1px)"; };
                     _copyArtistBtn.onmouseout = function(){ this.style.background = "rgba(206,147,216,0.12)"; this.style.transform = ""; };
                     _copyArtistBtn.onclick = function(ev) {
@@ -696,7 +696,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                         }
                         if (!_arts.length) { alert("此提示词中没有画师标签（ANIMA 格式 @ 开头）"); return; }
                         var _clip = _arts.join(", ");
-                        var _done = function(){ var _ot = _copyArtistBtn.textContent; _copyArtistBtn.textContent = "✅ 已复制 " + _arts.length + " 个"; setTimeout(function(){ _copyArtistBtn.textContent = _ot; }, 1500); };
+                        var _done = function(){ var _ot = _copyArtistBtn.textContent; _copyArtistBtn.textContent = animaTxt("✅ 已复制 ") + _arts.length + animaTxt(" 个"); setTimeout(function(){ _copyArtistBtn.textContent = _ot; }, 1500); };
                         var _fallback = function(){
                             try {
                                 var _ta = document.createElement("textarea");
@@ -715,7 +715,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                     // 🧩 合并按钮
                     var _pfMergeMode2 = false;
                     var _pfMergeSel2 = {};
-                    var _pfMergeBtn2 = $el("span", { textContent: "🧩", title: "合并自然语言块", style: { cursor: "pointer", fontSize: "16px", color: "var(--anima-mute)", marginRight: "12px" } });
+                    var _pfMergeBtn2 = $el("span", { textContent: "🧩", title: animaTxt("合并自然语言块"), style: { cursor: "pointer", fontSize: "16px", color: "var(--anima-mute)", marginRight: "12px" } });
                     _pfMergeBtn2.onclick = function(ev) {
                         ev.stopPropagation();
                         if (_pfMergeMode2) {
@@ -760,7 +760,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
                     };
                     _h2Tools.appendChild(_pfMergeBtn2);
                     // 🗑 清除翻译缓存
-                    var _clearTransBtn2 = $el("span", { textContent: "🗑", title: "清除此提示词的翻译缓存", style: { cursor: "pointer", fontSize: "14px", color: "var(--anima-mute)", marginRight: "12px" } });
+                    var _clearTransBtn2 = $el("span", { textContent: "🗑", title: animaTxt("清除此提示词的翻译缓存"), style: { cursor: "pointer", fontSize: "14px", color: "var(--anima-mute)", marginRight: "12px" } });
                     _clearTransBtn2.onclick = function(ev) {
                         ev.stopPropagation();
                         if (!confirm("确定清除此提示词的所有翻译缓存？")) return;
@@ -859,32 +859,32 @@ export function openPromptFavPopup(node, currentText, onSelect) {
         const box = $el("div", { style: { background: "linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)", borderRadius: "12px", padding: "20px", width: "420px", maxWidth: "90vw", border: "1px solid rgba(var(--anima-accent-soft-rgb),.38)", maxHeight: "80vh", overflowY: "auto", boxShadow: "0 16px 48px rgba(var(--anima-well-deepest-rgb),.55)" } });
         if (typeof window.applyAnimaPopupSkin === "function") window.applyAnimaPopupSkin(box);
         box.classList.add("anima-fav-popup");
-        box.innerHTML = `<div style="font-size:15px;font-weight:bold;color:#e0e0e0;margin-bottom:10px;">${id ? '✏️ 编辑提示词' : '💾 保存提示词'}</div>`;
+        box.innerHTML = `<div style="font-size:15px;font-weight:bold;color:#e0e0e0;margin-bottom:10px;">${id ? animaTxt('✏️ 编辑提示词') : animaTxt('💾 保存提示词')}</div>`;
         // 文本
         const ta = $el("textarea", { value: text, style: { width: "100%", height: "100px", padding: "6px", borderRadius: "4px", border: "1px solid var(--anima-title)", background: "var(--anima-well)", color: "#e0e0e0", fontSize: "12px", resize: "vertical", boxSizing: "border-box", marginBottom: "8px" } });
         box.appendChild(ta);
         // 模型标识
         const tagRow = $el("div", { style: { display: "flex", gap: "6px", alignItems: "center", marginBottom: "8px" } });
-        tagRow.innerHTML = '<span style="color:var(--anima-mute);font-size:12px;">模型:</span>';
+        tagRow.innerHTML = '<span style="color:var(--anima-mute);font-size:12px;">' + animaTxt("模型:") + '</span>';
         const tagSel = $el("select", { style: { flex: 1, padding: "4px 6px", borderRadius: "4px", border: "1px solid var(--anima-title)", background: "var(--anima-well)", color: "#b0bec5", fontSize: "12px", cursor: "pointer" } });
         // 填充模型标签选项
         const _fillTags = () => {
-            tagSel.innerHTML = '<option value="">— 不标记 —</option>';
+            tagSel.innerHTML = '<option value="">' + animaTxt("— 不标记 —") + '</option>';
             for (const t of _modelTags) {
                 const opt = document.createElement("option");
-                opt.value = t; opt.textContent = t;
+                opt.value = t; opt.textContent = animaTxt(t);
                 if (t === modelTag) opt.selected = true;
                 tagSel.appendChild(opt);
             }
             // 自定义
             const custOpt = document.createElement("option");
-            custOpt.value = "__custom__"; custOpt.textContent = "✏️ 自定义...";
+            custOpt.value = "__custom__"; custOpt.textContent = animaTxt("✏️ 自定义...");
             tagSel.appendChild(custOpt);
         };
         _fillTags();
         tagSel.onchange = () => {
             if (tagSel.value === "__custom__") {
-                const c = prompt("输入自定义模型标识:");
+                const c = prompt(animaTxt("输入自定义模型标识:"));
                 if (c && c.trim()) {
                     if (!_modelTags.includes(c.trim())) _modelTags.push(c.trim());
                     fetch("/danbooru_anima/prompt_model_tags/save", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({tags: _modelTags}) });
@@ -902,9 +902,9 @@ export function openPromptFavPopup(node, currentText, onSelect) {
 
         // 文件夹
         const fRow = $el("div", { style: { display: "flex", gap: "6px", alignItems: "center", marginBottom: "8px" } });
-        fRow.innerHTML = '<span style="color:var(--anima-mute);font-size:12px;">分类:</span>';
+        fRow.innerHTML = '<span style="color:var(--anima-mute);font-size:12px;">' + animaTxt("分类:") + '</span>';
         const fSel = $el("select", { style: { flex: 1, padding: "4px 6px", borderRadius: "4px", border: "1px solid var(--anima-title)", background: "var(--anima-well)", color: "#b0bec5", fontSize: "12px", cursor: "pointer" } });
-        fSel.innerHTML = '<option value="">— 未分类 —</option>';
+        fSel.innerHTML = '<option value="">' + animaTxt("— 未分类 —") + '</option>';
         for (const f of _folders) {
             const opt = document.createElement("option");
             opt.value = f; opt.textContent = f;
@@ -916,7 +916,7 @@ export function openPromptFavPopup(node, currentText, onSelect) {
 
         // 缩略图上传
         const thumbRow = $el("div", { style: { display: "flex", gap: "6px", alignItems: "center", marginBottom: "8px" } });
-        thumbRow.innerHTML = '<span style="color:var(--anima-mute);font-size:12px;">缩略图:</span>';
+        thumbRow.innerHTML = '<span style="color:var(--anima-mute);font-size:12px;">' + animaTxt("缩略图:") + '</span>';
         const thumbInp = $el("input", { type: "file", accept: "image/*", style: { flex: 1, fontSize: "11px", color: "var(--anima-mute)" } });
         let _thumbUrl = existingThumb || "";
         thumbInp.onchange = async (ev) => {

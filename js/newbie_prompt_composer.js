@@ -728,6 +728,7 @@ const NB_DEFAULT_ASSIGN = {
             panel.style.cssText = "width:100%;height:100%;overflow-y:auto;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;font-family:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:radial-gradient(ellipse 80% 55% at 100% -8%,rgba(var(--anima-glow-core-rgb),.5) 0%,transparent 58%),linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);border:1px solid rgba(var(--anima-accent-rgb),.45);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);color:#ffffff;font-weight:600;";
 
             function mkLabel(text, clr) {
+                text = (typeof animaTxt === "function") ? animaTxt(text) : text;
                 return $el("span", { textContent: text, style: { color: clr || "#ffffff", fontSize: "13px", fontWeight: "800", display: "block", marginBottom: "6px", letterSpacing: "0" } });
             }
 
@@ -824,7 +825,7 @@ const NB_DEFAULT_ASSIGN = {
                 }
                 var x = document.createElement("span");
                 x.textContent = "\u00d7";
-                x.title = "\u5220\u9664\u6b64\u6807\u7b7e";
+                x.title = animaTxt("删除此标签");
                 x.style.cssText = "flex-shrink:0;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:12px;line-height:1;cursor:pointer;color:rgba(255,255,255,0.55);";
                 x.onmouseenter = function() { x.style.background = "rgba(233,69,96,0.85)"; x.style.color = "#fff"; };
                 x.onmouseleave = function() { x.style.background = "transparent"; x.style.color = "rgba(255,255,255,0.55)"; };
@@ -1179,6 +1180,8 @@ const NB_DEFAULT_ASSIGN = {
                 _nbRenderArtists();
             }
             function _makeGenField(key, label, ph) {
+                label = (typeof animaTxt === "function") ? animaTxt(label) : label;
+                ph = (typeof animaTxt === "function") ? animaTxt(ph) : ph;
                 var wrap = document.createElement("div");
                 wrap.style.cssText = "display:flex;align-items:center;gap:3px;flex:1;min-width:0;";
                 if (key === "artists") {
@@ -1268,7 +1271,7 @@ const NB_DEFAULT_ASSIGN = {
             const nlInp = document.createElement("input");
             nlInp.type = "text";
             nlInp.value = w.nb_caption?.value || "";
-            nlInp.placeholder = animaTxt("输入中文，点右边 🌐 译成英文");
+            nlInp.placeholder = animaTxt("直接填写。点 🌐 才翻译，不点就原样使用");
             nlInp.style.cssText = "flex:1;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,14,.88);color:#ffffff;font-size:13px;outline:none;";
             nlInp.oninput = () => { setW("nb_caption", nlInp.value); refreshPreview(); };
             nlRow.appendChild(nlInp);
@@ -1277,6 +1280,7 @@ const NB_DEFAULT_ASSIGN = {
             nlTransBtn.style.cssText = "padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);cursor:pointer;background:rgba(255,255,255,.08);color:var(--anima-accent-soft);font-size:12px;white-space:nowrap;";
             nlTransBtn.onclick = function(){
                 var q = nlInp.value.trim(); if (!q) return;
+                if (!/[\u4e00-\u9fff]/.test(q)) { nlResult.textContent = ""; setW("nb_caption", q); refreshPreview(); return; }
                 nlTransBtn.textContent = "..."; nlTransBtn.disabled = true;
                 var _tf = window.animaTranslateFields();
                 var _missNb = window.animaTransConfigError(_tf.cfg);
@@ -1355,7 +1359,7 @@ const NB_DEFAULT_ASSIGN = {
                 _ov.onclick = function(e2){ if (e2.target===_ov) { _ov.remove(); } };
                 var _bx = document.createElement("div");
                 _bx.style.cssText = "background:var(--anima-bg);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;min-width:260px;box-shadow:0 20px 60px rgba(0,0,0,0.8);";
-                _bx.innerHTML = '<h3 style="color:#ffffff;margin:0 0 12px;font-size:14px;">输出到哪个角色？</h3>';
+                _bx.innerHTML = '<h3 style="color:#ffffff;margin:0 0 12px;font-size:14px;">' + animaTxt("输出到哪个角色？") + '</h3>';
                 for (var _ci=0; _ci<_characters.length; _ci++) {
                     (function(i){
                         var _row = document.createElement("div");
@@ -1422,7 +1426,7 @@ const NB_DEFAULT_ASSIGN = {
                 var bx = document.createElement("div");
                 bx.style.cssText = "background:linear-gradient(180deg,#1c2228 0%,#14181c 140px);border:1px solid #2a3238;border-radius:14px;box-shadow:0 18px 50px -12px rgba(0,0,0,0.7);padding:12px;width:650px;max-height:85vh;overflow-y:auto;display:flex;flex-direction:column;pointer-events:auto;";
                 bx.style.cursor = "grab";
-                bx.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:15px;">🎴 角色卡 · 输出到角色 '+(charIdx+1)+'</span><button id="nbcc-close" style="padding:3px 10px;border-radius:999px;border:1px solid rgba(233,69,96,0.4);cursor:pointer;background:linear-gradient(135deg,rgba(233,69,96,0.15),rgba(233,69,96,0.06));color:#e94560;font-size:12px;font-weight:bold;">关闭</button></div><div id="nbcc-grid" style="color:var(--anima-mute);text-align:center;padding:20px;">加载中...</div>';
+                bx.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:15px;">🎴 角色卡 · 输出到角色 '+(charIdx+1)+'</span><button id="nbcc-close" style="padding:3px 10px;border-radius:999px;border:1px solid rgba(233,69,96,0.4);cursor:pointer;background:linear-gradient(135deg,rgba(233,69,96,0.15),rgba(233,69,96,0.06));color:#e94560;font-size:12px;font-weight:bold;">' + animaTxt("关闭") + '</button></div><div id="nbcc-grid" style="color:var(--anima-mute);text-align:center;padding:20px;">' + animaTxt("加载中...") + '</div>';
                 bx.querySelector("#nbcc-close").onclick = function(){ _nbccClean(); ov.remove(); };
                 // 拖拽 + 位置记忆
                 var _nbccDrag=false,_nbccDx=0,_nbccDy=0;
@@ -1438,7 +1442,7 @@ const NB_DEFAULT_ASSIGN = {
                 fetch("/anima_random/character_cards").then(function(r){ return r.json(); }).then(function(d){
                     var cards = d.cards || [];
                     grid.innerHTML = ""; grid.style.display = "grid"; grid.style.gridTemplateColumns = "repeat(auto-fill,minmax(180px,1fr))"; grid.style.gap = "8px";
-                    if (!cards.length) { grid.style.display = "block"; grid.innerHTML = '<div style="color:var(--anima-mute);text-align:center;padding:20px;">暂无角色卡</div>'; return; }
+                    if (!cards.length) { grid.style.display = "block"; grid.innerHTML = '<div style="color:var(--anima-mute);text-align:center;padding:20px;">' + animaTxt("暂无角色卡") + '</div>'; return; }
                     for (var ci=0; ci<cards.length; ci++) {
                         (function(cd){
                             var card = document.createElement("div");
@@ -1489,7 +1493,7 @@ const NB_DEFAULT_ASSIGN = {
                             }
                             // 编辑按钮
                             var edBtn = document.createElement("button");
-                            edBtn.textContent = animaTxt("编辑"); edBtn.title = "编辑角色卡";
+                            edBtn.textContent = animaTxt("编辑"); edBtn.title = animaTxt("编辑角色卡");
                             edBtn.style.cssText = "padding:2px 8px;margin:2px;border-radius:3px;border:none;cursor:pointer;background:var(--anima-well);color:var(--anima-accent-soft);font-size:12px;";
                             edBtn.onclick = function(e2){
                                 e2.stopPropagation();
@@ -1502,7 +1506,7 @@ const NB_DEFAULT_ASSIGN = {
                             card.appendChild(edBtn);
                             // 删除按钮
                             var delBtn = document.createElement("button");
-                            delBtn.textContent = animaTxt("删除"); delBtn.title = "删除角色卡";
+                            delBtn.textContent = animaTxt("删除"); delBtn.title = animaTxt("删除角色卡");
                             delBtn.style.cssText = "padding:2px 8px;margin:2px;border-radius:3px;border:none;cursor:pointer;background:#5a1a1a;color:#ff8a80;font-size:12px;";
                             delBtn.onclick = function(e2){
                                 e2.stopPropagation();
@@ -1515,7 +1519,7 @@ const NB_DEFAULT_ASSIGN = {
                             grid.appendChild(card);
                         })(cards[ci]);
                     }
-                }).catch(function(){ grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">加载失败</div>'; });
+                }).catch(function(){ grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">' + animaTxt("加载失败") + '</div>'; });
             }
             function renderChars() {
                 // 保存焦点状态
@@ -1569,11 +1573,13 @@ const NB_DEFAULT_ASSIGN = {
                             chBody.style.display = _chOpen ? "flex" : "none";
                             chFold.textContent = _chOpen ? "▼" : "▶";
                             var nm = (ch.n || ch["n"] || "").trim();
-                            chTitle.textContent = _chOpen ? ("👤 角色 " + (idx + 1)) : (nm ? "👤 " + nm : "👤 角色 " + (idx + 1));
+                            chTitle.textContent = _chOpen ? (animaTxt("👤 角色 ") + (idx + 1)) : (nm ? ("👤 " + nm) : (animaTxt("👤 角色 ") + (idx + 1)));
                         };
 
                         /* nb-chip-v1-char */
                         function _makeCharField(key, label, ph) {
+                            label = (typeof animaTxt === "function") ? animaTxt(label) : label;
+                            ph = (typeof animaTxt === "function") ? animaTxt(ph) : ph;
                             var wrap = document.createElement("div");
                             wrap.style.cssText = "display:flex;align-items:center;gap:3px;flex:1;min-width:0;";
                             var _iw = document.createElement("div");
@@ -1666,7 +1672,7 @@ const NB_DEFAULT_ASSIGN = {
                 window.addEventListener("beforeunload", _saveGelPos);
                 var hdr3 = document.createElement("div");
                 hdr3.style.cssText = "display:flex;gap:8px;align-items:center;margin-bottom:8px;cursor:grab;user-select:none;";
-                hdr3.innerHTML = '<span style="color:var(--anima-accent-soft);font-weight:bold;">🔍 缩略图：</span><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:13px;">'+tag.replace(/_/g," ")+'</span><span style="color:var(--anima-mute);font-size:13px;margin-left:4px;">点击图片进入裁剪</span>';
+                hdr3.innerHTML = '<span style="color:var(--anima-accent-soft);font-weight:bold;">' + animaTxt("🔍 缩略图：") + '</span><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:13px;">'+tag.replace(/_/g," ")+'</span><span style="color:var(--anima-mute);font-size:13px;margin-left:4px;">' + animaTxt("点击图片进入裁剪") + '</span>';
                 hdr3.onmousedown = function(e3){ var dx=e3.clientX-bx3.offsetLeft,dy=e3.clientY-bx3.offsetTop; function mm(ev){bx3.style.left=(ev.clientX-dx)+'px';bx3.style.top=(ev.clientY-dy)+'px'} function mu(){document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);try{localStorage.setItem("apc_gelpop_pos",JSON.stringify({left:parseInt(bx3.style.left)||0,top:parseInt(bx3.style.top)||0}));}catch(e){} setTimeout(function(){ window.clampPopup(bx3); },0);} document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu); };
                 var _gp2 = 0, _gelSort = "score";
                 // 排序切换
@@ -1675,7 +1681,7 @@ const NB_DEFAULT_ASSIGN = {
                 sortBtn.style.cssText = "padding:5px 10px;border-radius:6px;border:1px solid var(--anima-accent-soft);cursor:pointer;font-size:12px;background:var(--anima-accent-hi);color:var(--anima-accent-soft);font-weight:600;flex-shrink:0;";
                 sortBtn.onclick = function(){
                     _gelSort = _gelSort === "score" ? "date" : "score";
-                    sortBtn.textContent = _gelSort === "score" ? "⭐ 评分" : "🕒 最新";
+                    sortBtn.textContent = _gelSort === "score" ? animaTxt("⭐ 评分") : animaTxt("🕒 最新");
                     doGelSearch(0);
                 };
                 hdr3.appendChild(sortBtn);
@@ -1698,7 +1704,7 @@ const NB_DEFAULT_ASSIGN = {
                 bx3.appendChild(hdr3);
                 var grid3 = document.createElement("div");
                 grid3.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow-y:auto;flex:1;min-height:200px;";
-                grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">搜索中...</div>';
+                grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("搜索中...") + '</div>';
                 bx3.appendChild(grid3); document.body.appendChild(bx3);
                 // ── 分级筛选 ──
                 var _gelRatings = {"general":true}, _gelAll = false;
@@ -1727,7 +1733,7 @@ const NB_DEFAULT_ASSIGN = {
                 soloBtn2.style.cssText = "padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);cursor:pointer;font-size:12px;user-select:none;background:transparent;color:#ccc;";
                 soloBtn2.onclick = function(){
                     _soloOn = !_soloOn;
-                    soloBtn2.textContent = "👤"; soloBtn2.title = _soloOn ? "单人筛选：开" : "单人筛选：关";
+                    soloBtn2.textContent = "👤"; soloBtn2.title = _soloOn ? animaTxt("单人筛选：开") : animaTxt("单人筛选：关");
                     soloBtn2.style.background = _soloOn ? "var(--anima-accent-hi)" : "transparent";
                     soloBtn2.style.color = _soloOn ? "var(--anima-accent-soft)" : "#ccc";
                     soloBtn2.style.borderColor = _soloOn ? "var(--anima-accent-soft)" : "rgba(255,255,255,0.06)";
@@ -1736,7 +1742,7 @@ const NB_DEFAULT_ASSIGN = {
                 ratingBar.appendChild(soloBtn2);
                 bx3.insertBefore(ratingBar, grid3);
                 function doGelSearch(pg) {
-                    _gp2 = pg; grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">搜索中...</div>';
+                    _gp2 = pg; grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("搜索中...") + '</div>';
                     var _ratings = _gelAll ? ["general","sensitive","questionable","explicit"] : Object.keys(_gelRatings).filter(function(r){return _gelRatings[r];});
                     if (!_ratings.length) _ratings = ["general"];
                     var _tags = tag.replace(/_/g," ");
@@ -1744,7 +1750,7 @@ const NB_DEFAULT_ASSIGN = {
                     fetch("/gelbooru_anima/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tags:_tags,page:pg,limit:30,order:_gelSort,rating:_ratings})}).then(function(r2){return r2.json();}).then(function(d2){
                         var posts = d2.posts||[]; grid3.innerHTML = "";
                         var _pager3 = bx3.querySelector("._nbPager"); if(_pager3) _pager3.remove();
-                        if(!posts.length){grid3.innerHTML='<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">无结果</div>';return;}
+                        if(!posts.length){grid3.innerHTML='<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("无结果") + '</div>';return;}
                         posts.forEach(function(p){
                             var c2 = document.createElement("div");
                             c2.style.cssText = "border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:all 0.2s;min-height:200px;position:relative;background:rgba(255,255,255,0.03);";
@@ -1967,11 +1973,11 @@ const NB_DEFAULT_ASSIGN = {
                     _ov2.onclick = null;
                     var _bx2 = document.createElement("div");
                     _bx2.style.cssText = "background:var(--anima-bg);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.8);";
-                    _bx2.innerHTML = '<h3 style="color:#ffffff;margin:0 0 12px;">+ 自定义标签</h3>'+
+                    _bx2.innerHTML = '<h3 style="color:#ffffff;margin:0 0 12px;">' + animaTxt("+ 自定义标签") + '</h3>'+
                         '<input id=\"nbac-tag\" placeholder=\"标签名（英文，如 blonde_hair）\" style=\"width:100%;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ffffff;font-size:13px;outline:none;box-sizing:border-box;margin-bottom:8px;\">'+
                         '<input id=\"nbac-cn\" placeholder=\"中文翻译（如 金发）\" style=\"width:100%;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ffffff;font-size:13px;outline:none;box-sizing:border-box;margin-bottom:8px;\">'+
-                        '<button id=\"nbac-thumb\" style=\"width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:12px;margin-bottom:8px;\">📷 设置缩略图</button>'+
-                        '<div style=\"display:flex;gap:8px;\"><button id=\"nbac-ok\" style=\"flex:1;padding:8px;border-radius:6px;border:none;background:linear-gradient(180deg,#e8eef2,#c5d0d8);color:var(--anima-bg);cursor:pointer;font-size:13px;\">确认</button><button id=\"nbac-cancel\" style=\"flex:1;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:13px;\">取消</button></div>';
+                        '<button id=\"nbac-thumb\" style=\"width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:12px;margin-bottom:8px;\">' + animaTxt("📷 设置缩略图") + '</button>'+
+                        '<div style=\"display:flex;gap:8px;\"><button id=\"nbac-ok\" style=\"flex:1;padding:8px;border-radius:6px;border:none;background:linear-gradient(180deg,#e8eef2,#c5d0d8);color:var(--anima-bg);cursor:pointer;font-size:13px;\">' + animaTxt("确认") + '</button><button id=\"nbac-cancel\" style=\"flex:1;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:13px;\">取消</button></div>';
                     _ov2.appendChild(_bx2); document.body.appendChild(_ov2);
                     var _tagInp = _bx2.querySelector("#nbac-tag");
                     var _cnInp = _bx2.querySelector("#nbac-cn");
@@ -2024,11 +2030,11 @@ const NB_DEFAULT_ASSIGN = {
                 var srchRow = document.createElement("div");
                 srchRow.style.cssText = "display:flex;gap:4px;margin-bottom:6px;flex-shrink:0;";
                 var srchInp = document.createElement("input");
-                srchInp.type = "text"; srchInp.placeholder = "搜索添加标签...";
+                srchInp.type = "text"; srchInp.placeholder = animaTxt("搜索添加标签...");
                 srchInp.style.cssText = "flex:1;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ffffff;font-size:13px;outline:none;";
                 srchRow.appendChild(srchInp);
                 var editBtn = document.createElement("span");
-                editBtn.textContent = "\u270f\ufe0f"; editBtn.title = "\u7f16\u8f91\u6a21\u5f0f";
+                editBtn.textContent = "\u270f\ufe0f"; editBtn.title = animaTxt("编辑模式");
                 editBtn.style.cssText = "padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px;color:#ccc;border:1px solid rgba(255,255,255,0.1);background:transparent;flex-shrink:0;";
                 editBtn.onclick = function(){
                     _editMode = !_editMode;
@@ -2040,7 +2046,7 @@ const NB_DEFAULT_ASSIGN = {
                 srchRow.appendChild(editBtn);
                 // ── 自定义标签 ──
                 var addCustomBtn = document.createElement("span");
-                addCustomBtn.textContent = "+"; addCustomBtn.title = "添加自定义标签";
+                addCustomBtn.textContent = "+"; addCustomBtn.title = animaTxt("添加自定义标签");
                 addCustomBtn.style.cssText = "padding:5px 10px;border-radius:4px;cursor:pointer;font-size:14px;font-weight:bold;color:var(--anima-accent-soft);border:1px solid rgba(255,255,255,.22);background:transparent;flex-shrink:0;transition:all 0.2s ease;";
                 addCustomBtn.onmouseover = function(){ addCustomBtn.style.background="var(--anima-accent-soft)"; addCustomBtn.style.color="var(--anima-bg)"; };
                 addCustomBtn.onmouseout = function(){ addCustomBtn.style.background="transparent"; addCustomBtn.style.color="var(--anima-accent-soft)"; };
@@ -2066,7 +2072,7 @@ const NB_DEFAULT_ASSIGN = {
                     selBtn.style.color = _selMode ? "var(--anima-accent-soft)" : "var(--anima-mute)";
                     selBtn.style.borderColor = _selMode ? "var(--anima-accent-soft)" : "rgba(255,255,255,0.1)";
                     if (!_selMode) { _selSelected = []; }
-                    selBtn.textContent = _selMode ? ("☑ 多选("+_selSelected.length+")") : "☐ 多选";
+                    selBtn.textContent = _selMode ? ("☑ 多选("+_selSelected.length+")") : animaTxt("☐ 多选");
                     _showSelBar();
                     renderGrid();
                 };
@@ -2082,10 +2088,10 @@ const NB_DEFAULT_ASSIGN = {
                     if (!q) { srchDrop.style.display = "none"; return; }
                     _srchTimer = setTimeout(function(){
                         srchDrop.style.display = "block";
-                        srchDrop.innerHTML = '<div style="color:var(--anima-mute);padding:8px;font-size:13px;">搜索中...</div>';
+                        srchDrop.innerHTML = '<div style="color:var(--anima-mute);padding:8px;font-size:13px;">' + animaTxt("搜索中...") + '</div>';
                         fetch("/danbooru_anima/fuzzy_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,limit:30})}).then(function(r){return r.json();}).then(function(d){
                             var items = d.tags||d.results||[]; srchDrop.innerHTML = "";
-                            if (!items.length) { srchDrop.innerHTML = '<div style="color:var(--anima-mute);padding:8px;font-size:13px;text-align:center;">无结果</div>'; return; }
+                            if (!items.length) { srchDrop.innerHTML = '<div style="color:var(--anima-mute);padding:8px;font-size:13px;text-align:center;">' + animaTxt("无结果") + '</div>'; return; }
                             for (var _si=0; _si<items.length; _si++) {
                                 var it = items[_si];
                                 var _tg = it.tag||it.en||"";
@@ -2111,7 +2117,7 @@ const NB_DEFAULT_ASSIGN = {
                                 _row.textContent = _tg.replace(/_/g," ") + (it.cn?" ("+it.cn+")":"");
                                 srchDrop.appendChild(_row);
                             }
-                            if (!srchDrop.children.length) { srchDrop.innerHTML = '<div style="color:var(--anima-mute);padding:8px;font-size:13px;text-align:center;">已全部添加</div>'; }
+                            if (!srchDrop.children.length) { srchDrop.innerHTML = '<div style="color:var(--anima-mute);padding:8px;font-size:13px;text-align:center;">' + animaTxt("已全部添加") + '</div>'; }
                         }).catch(function(){ srchDrop.style.display = "none"; });
                     }, 200);
                 };
@@ -2149,7 +2155,7 @@ const NB_DEFAULT_ASSIGN = {
                     }
                     var plusBtn = document.createElement("span");
                     plusBtn.className = "nb-sub-plus";
-                    plusBtn.textContent = "+"; plusBtn.title = "添加自定义子分类";
+                    plusBtn.textContent = "+"; plusBtn.title = animaTxt("添加自定义子分类");
                     plusBtn.style.cssText = "padding:5px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--anima-ink-chip);border:1px dashed rgba(255,255,255,0.18);background:rgba(255,255,255,0.03);";
                     plusBtn.onclick = function(){
                         _showPrompt("请输入子分类名称：", "", function(nm){ if (!nm) return; var id = "custom_"+Date.now(); _customSubs.push([id, nm, ""]); _saveSubs(_customSubs); buildSubBar(); });
@@ -2175,7 +2181,7 @@ const NB_DEFAULT_ASSIGN = {
                         selBar.innerHTML = '<span style="color:var(--anima-accent-soft);font-size:13px;font-weight:600;">已选 '+_selSelected.length+' 个</span>';
                         // 删除按钮
                         var _delAll = document.createElement("span");
-                        _delAll.textContent = "🗑"; _delAll.title = "删除选中标签";
+                        _delAll.textContent = "🗑"; _delAll.title = animaTxt("删除选中标签");
                         _delAll.style.cssText = "cursor:pointer;color:#e94560;font-size:14px;";
                         _delAll.onclick = function(){
                             _showConfirm("确认删除选中的 "+_selSelected.length+" 个标签？", function(){
@@ -2201,7 +2207,7 @@ const NB_DEFAULT_ASSIGN = {
                         _clsSel.onchange = function(){ _okSel.style.display = this.value ? "inline" : "none"; };
                         selBar.appendChild(_clsSel);
                         var _okSel = document.createElement("span");
-                        _okSel.textContent = "✅"; _okSel.title = "确认分类"; _okSel.style.cssText = "display:none;cursor:pointer;font-size:14px;";
+                        _okSel.textContent = "✅"; _okSel.title = animaTxt("确认分类"); _okSel.style.cssText = "display:none;cursor:pointer;font-size:14px;";
                         _okSel.onclick = function(){
                             var _cv2 = _clsSel.value; if (!_cv2) return;
                             for (var _si2=0; _si2<_selSelected.length; _si2++) { _subAssign[_selSelected[_si2]] = _cv2; }
@@ -2237,7 +2243,7 @@ const NB_DEFAULT_ASSIGN = {
                                     var _idx = _selSelected.indexOf(tag);
                                     if (_idx >= 0) { _selSelected.splice(_idx, 1); card.style.border = "1px solid rgba(255,255,255,0.06)"; card.style.background = "rgba(255,255,255,0.03)"; }
                                     else { _selSelected.push(tag); card.style.border = "2px solid var(--anima-accent-soft)"; card.style.background = "rgba(var(--anima-accent-rgb),0.08)"; }
-                                    selBtn.textContent = "☑ 多选("+_selSelected.length+")";
+                                    selBtn.textContent = animaTxt("☑ 多选(")+_selSelected.length+")";
                                     _showSelBar();
                                     return;
                                 }
@@ -2307,7 +2313,7 @@ const NB_DEFAULT_ASSIGN = {
                                 var _sc2 = _subAssign[tag] || "other";
                                 var _scSel2 = document.createElement("select");
                                 _scSel2.style.cssText = "width:100%;padding:1px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:var(--anima-well);color:var(--anima-accent-soft);font-size:13px;outline:none;margin-top:3px;";
-                                var _scOpt02 = document.createElement("option"); _scOpt02.value="other"; _scOpt02.textContent="未分类"; _scSel2.appendChild(_scOpt02);
+                                var _scOpt02 = document.createElement("option"); _scOpt02.value="other"; _scOpt02.textContent=animaTxt("未分类"); _scSel2.appendChild(_scOpt02);
                                 for (var _si3=0; _si3<_customSubs.length; _si3++) {
                                     var _sci2 = _customSubs[_si3];
                                     var _sco2 = document.createElement("option"); _sco2.value=_sci2[0]; _sco2.textContent=_sci2[1];
@@ -2320,7 +2326,7 @@ const NB_DEFAULT_ASSIGN = {
                             // 删除按钮
                             if (_editMode) {
                                 var delBtn = document.createElement("span");
-                                delBtn.textContent = "✕"; delBtn.title = "删除标签";
+                                delBtn.textContent = "✕"; delBtn.title = animaTxt("删除标签");
                                 delBtn.style.cssText = "position:absolute;top:4px;left:4px;font-size:13px;cursor:pointer;color:#e94560;background:rgba(0,0,0,0.6);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;z-index:1;";
                                 delBtn.onclick = function(e2){ e2.stopPropagation(); _showConfirm("确认删除标签「"+tag+"」？", function(){ if (customTags.indexOf(tag)>=0) { customTags = customTags.filter(function(x){return x!==tag;}); _saveCustom(customTags); } else { _deleted[tag] = true; _saveDeleted(_deleted); } tags = getAllTags(); renderGrid(); }); };
                                 card.appendChild(delBtn);

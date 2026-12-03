@@ -477,7 +477,7 @@ window.animaCloudTranslate = async function (tags, extra) {
                 name: "Comfy.AnimaPointerUnlock",
                 commands: [{
                     id: "Anima.UnlockPointer",
-                    label: "解锁鼠标（退出抓手/平移）",
+                    label: animaTxt("解锁鼠标（退出抓手/平移）"),
                     function: function () { emergencyUnlock(true); }
                 }],
                 keybindings: [{
@@ -1413,7 +1413,18 @@ window.animaShieldDomWidget = function (el) {
 
     // opacity 0-100，blur 0-20px；有图时模糊打在立绘上，无图时模糊改成弹窗毛玻璃，透明度两种都生效
     window.applyAnimaPopupAppearance = function (opacity, blur, bg) {
-        if (opacity == null) opacity = _animaReadNum("anima_popup_opacity", 50, 0, 100);
+        if (opacity == null) {
+            try {
+                if (localStorage.getItem("anima_popup_op_rev") !== "2") {
+                    var prevOp = localStorage.getItem("anima_popup_opacity");
+                    if (prevOp == null || prevOp === "" || String(Number(prevOp)) === "50") {
+                        localStorage.setItem("anima_popup_opacity", "80");
+                    }
+                    localStorage.setItem("anima_popup_op_rev", "2");
+                }
+            } catch (eOp) {}
+            opacity = _animaReadNum("anima_popup_opacity", 80, 0, 100);
+        }
         if (blur == null) blur = _animaReadNum("anima_popup_blur", 3, 0, 20);
         if (bg == null) bg = window.getAnimaPopupBg();
         opacity = Math.max(0, Math.min(100, Number(opacity)));
@@ -2029,7 +2040,7 @@ if (!window.animaMountFavThumbCache) {
 window.animaMountFavThumbCache = function (host) {
     if (!host) return;
     host.innerHTML = "";
-    var t = function (s) { return window.t ? window.t(s) : s; };
+    var t = function (s) { return (typeof animaTxt === "function") ? animaTxt(s) : s; };
     var statusUrl = "/danbooru_anima/fav_thumbs/status";
     var wrap = document.createElement("div");
     wrap.style.cssText = "padding:10px 12px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:6px;background:rgba(var(--anima-well-rgb),.12);";

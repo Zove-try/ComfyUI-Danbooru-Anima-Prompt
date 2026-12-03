@@ -92,7 +92,7 @@ app.registerExtension({
             function mkTextarea(wk, ph, rows) {
                 const ta = document.createElement("textarea");
                 ta.value = w[wk]?.value || "";
-                ta.placeholder = ph || "";
+                ta.placeholder = (typeof animaTxt === "function") ? animaTxt(ph || "") : (ph || "");
                 ta.style.cssText = "width:100%;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,14,.88);color:#ffffff;font-size:13px;outline:none;resize:none;box-sizing:border-box;height:"+(rows||2)*18+"px;";
                 ta.oninput = () => { setW(wk, ta.value); refreshPreview(); };
                 return ta;
@@ -101,7 +101,7 @@ app.registerExtension({
                 const inp = document.createElement("input");
                 inp.type = "text";
                 inp.value = w[wk]?.value || "";
-                inp.placeholder = ph || "";
+                inp.placeholder = (typeof animaTxt === "function") ? animaTxt(ph || "") : (ph || "");
                 inp.style.cssText = "width:100%;padding:5px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,14,.88);color:#ffffff;font-size:13px;outline:none;box-sizing:border-box;";
                 inp.oninput = () => { setW(wk, inp.value); refreshPreview(); };
                 return inp;
@@ -110,7 +110,7 @@ app.registerExtension({
             // ── 顶部：模型模式 ──
             const topBar = document.createElement("div");
             topBar.style.cssText = "display:flex;align-items:center;gap:8px;flex-shrink:0;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);";
-            topBar.appendChild($el("span",{textContent:"模型:",style:{color:"#ffffff",fontSize:"13px",fontWeight:"700",letterSpacing:"0"}}));
+            topBar.appendChild($el("span",{textContent:animaTxt("模型:"),style:{color:"#ffffff",fontSize:"13px",fontWeight:"700",letterSpacing:"0"}}));
             const MODES = ["Anima","Noob","Aesthetic"];
             const MCOLORS = ["var(--anima-accent-hi)","#3a2c28","#1c2428"];
             const MTCOLORS = ["#ffffff","#f0c4b0","var(--anima-ink-chip)"];
@@ -206,7 +206,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             const cSel = document.createElement("select");
             cSel.style.cssText = "width:100%;padding:5px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,14,.88);color:#ffffff;font-size:13px;outline:none;box-sizing:border-box;";
             ["","1girl","1boy","2girls","2boys","1girl, 1boy","3girls","4girls","5girls","solo","multiple girls","multiple boys"].forEach(v => {
-                const o = document.createElement("option"); o.value = v; o.textContent = v || "（不填）";
+                const o = document.createElement("option"); o.value = v; o.textContent = v || animaTxt("（不填）");
                 if (v === (w.count_tags?.value || "")) o.selected = true;
                 cSel.appendChild(o);
             });
@@ -284,7 +284,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             sInp.style.cssText += ";padding-right:18px;";
             sWrap.appendChild(sInp);
             const sClear = document.createElement("span");
-            sClear.textContent = "✕"; sClear.title = "清空系列";
+            sClear.textContent = "✕"; sClear.title = animaTxt("清空系列");
             sClear.style.cssText = "position:absolute;top:50%;transform:translateY(-50%);right:5px;cursor:pointer;color:#e94560;font-size:11px;line-height:1;display:none;";
             sClear.onclick = function(){ sInp.value = ""; setW("series_tags", ""); refreshPreview(); };
             sWrap.appendChild(sClear);
@@ -506,7 +506,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                     const tl = t.replace(/ /g, "_").toLowerCase();
                     if (_allTranslations[tl] || _allTranslations[t]) continue;
                     // 优先用预制翻译，不请求云端
-                    const preset = (typeof PRESET_TRANSLATIONS !== "undefined" && PRESET_TRANSLATIONS[tl]) || (typeof PRESET_TRANSLATIONS !== "undefined" && PRESET_TRANSLATIONS[t]);
+                    const preset = (typeof animaIsZh === "function" && !animaIsZh()) ? "" : ((typeof PRESET_TRANSLATIONS !== "undefined" && PRESET_TRANSLATIONS[tl]) || (typeof PRESET_TRANSLATIONS !== "undefined" && PRESET_TRANSLATIONS[t]));
                     if (preset) { results[t] = preset; results[tl] = preset; continue; }
                     unknown.push(t);
                 }
@@ -597,7 +597,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             const gClearBtn = document.createElement("button");
             gClearBtn.textContent = animaTxt("🗑 清除全部");
             gClearBtn.style.cssText = "padding:4px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.16);cursor:pointer;font-size:13px;background:rgba(255,255,255,.08);color:var(--anima-ink-chip);font-weight:500;";
-            gClearBtn.onclick = () => { _gTagList = []; _gHidden = {}; renderGChips(); syncG(); }; var gCloudBtn = document.createElement("button"); gCloudBtn.textContent = "🌐"; gCloudBtn.title = "\u4e91\u7aef\u7ffb\u8bd1\u672a\u7ffb\u8bd1\u6807\u7b7e"; gCloudBtn.style.cssText = "padding:3px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);cursor:pointer;font-size:12px;background:rgba(255,255,255,.08);color:var(--anima-accent-soft);"; gCloudBtn.onclick = function(){ var allTags = _gTagList.filter(function(t){ return !_gHidden[t]; }); var untrans = allTags.filter(function(t){ return !_allTranslations[t.replace(/ /g,"_")] && !_allTranslations[t]; }); if (!untrans.length) return;  gCloudBtn.textContent = "..."; gCloudBtn.disabled = true; translateTags(untrans.map(function(t){return t.replace(/ /g,"_");}), true).then(function(tl){  Object.assign(_allTranslations, tl); renderGChips(); gCloudBtn.textContent = "🌐"; gCloudBtn.disabled = false; }).catch(function(){ gCloudBtn.textContent = "🌐"; gCloudBtn.disabled = false; }); }; gBar.appendChild(gCloudBtn);
+            gClearBtn.onclick = () => { _gTagList = []; _gHidden = {}; renderGChips(); syncG(); }; var gCloudBtn = document.createElement("button"); gCloudBtn.textContent = "🌐"; gCloudBtn.title = animaTxt("云端翻译未翻译标签"); gCloudBtn.style.cssText = "padding:3px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);cursor:pointer;font-size:12px;background:rgba(255,255,255,.08);color:var(--anima-accent-soft);"; gCloudBtn.onclick = function(){ var allTags = _gTagList.filter(function(t){ return !_gHidden[t]; }); var untrans = allTags.filter(function(t){ return !_allTranslations[t.replace(/ /g,"_")] && !_allTranslations[t]; }); if (!untrans.length) return;  gCloudBtn.textContent = "..."; gCloudBtn.disabled = true; translateTags(untrans.map(function(t){return t.replace(/ /g,"_");}), true).then(function(tl){  Object.assign(_allTranslations, tl); renderGChips(); gCloudBtn.textContent = "🌐"; gCloudBtn.disabled = false; }).catch(function(){ gCloudBtn.textContent = "🌐"; gCloudBtn.disabled = false; }); }; gBar.appendChild(gCloudBtn);
             gBar.appendChild(gClearBtn); 
             gCard.appendChild(gBar);
             const gFavBtn = document.createElement("button");
@@ -620,7 +620,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                 };
             };
             gFavBtn.textContent = animaTxt("💾 收藏");
-            gFavBtn.title = "提示词收藏夹";
+            gFavBtn.title = animaTxt("提示词收藏夹");
             gFavBtn.style.cssText = "padding:3px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);cursor:pointer;font-size:12px;background:rgba(255,255,255,.08);color:#e8d48a;";
             gFavBtn.onclick = () => {
                 var _fullText = [
@@ -708,7 +708,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             // 💾 保存（记录栏位）
             const gSaveBtn = document.createElement("button");
             gSaveBtn.textContent = animaTxt("💾 保存");
-            gSaveBtn.title = "保存当前提示词";
+            gSaveBtn.title = animaTxt("保存当前提示词");
             gSaveBtn.style.cssText = "padding:3px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);cursor:pointer;font-size:12px;background:rgba(255,255,255,.08);color:var(--anima-accent-soft);";
             gSaveBtn.onclick = () => {
                 var _nlJson = "[]";
@@ -971,7 +971,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         }
                         const hdr2 = document.createElement("div");
                         hdr2.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-shrink:0;cursor:grab;user-select:none;";
-                        hdr2.innerHTML = '<span style="color:'+col+';font-weight:700;font-size:15px;">'+cl2+' - 标签管理</span>';
+                        hdr2.innerHTML = '<span style="color:'+col+';font-weight:700;font-size:15px;">'+animaTxt(cl2)+' - '+animaTxt("标签管理")+'</span>';
                         const cls2 = document.createElement("button");
                         cls2.textContent = animaTxt("关闭"); cls2.style.cssText = "background:transparent;border:none;color:#ccc;padding:6px 14px;cursor:pointer;font-size:13px;border-radius:8px;";
                         cls2.onmouseover = () => cls2.style.background="rgba(255,255,255,0.08)"; cls2.onmouseout = () => cls2.style.background="transparent";
@@ -984,7 +984,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         const toolbar = document.createElement("div");
                         toolbar.style.cssText = "display:flex;gap:6px;margin-bottom:8px;flex-shrink:0;";
                         const srch2 = document.createElement("input");
-                        srch2.type = "text"; srch2.placeholder = "搜索添加标签...";
+                        srch2.type = "text"; srch2.placeholder = animaTxt("搜索添加标签...");
                         srch2.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ffffff;font-size:12px;outline:none;";
                         const editBtn = document.createElement("button");
                         let _editMode = false;
@@ -994,7 +994,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         toolbar.appendChild(srch2); toolbar.appendChild(editBtn);
                         // ── 自定义标签 ──
                         const addCustomBtn2 = document.createElement("button");
-                        addCustomBtn2.textContent = "+"; addCustomBtn2.title = "添加自定义标签";
+                        addCustomBtn2.textContent = "+"; addCustomBtn2.title = animaTxt("添加自定义标签");
                         addCustomBtn2.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.22);cursor:pointer;font-size:14px;font-weight:bold;background:transparent;color:var(--anima-accent-soft);transition:all 0.2s ease;";
                         addCustomBtn2.onmouseover = function(){ addCustomBtn2.style.background="var(--anima-accent-soft)"; addCustomBtn2.style.color="var(--anima-bg)"; };
                         addCustomBtn2.onmouseout = function(){ addCustomBtn2.style.background="transparent"; addCustomBtn2.style.color="var(--anima-accent-soft)"; };
@@ -1004,10 +1004,10 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                             _ov3.onclick = null;
                             var _bx3 = document.createElement("div");
                             _bx3.style.cssText = "background:var(--anima-bg);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.8);";
-                            _bx3.innerHTML = '<h3 style="color:#ffffff;margin:0 0 12px;">+ 自定义标签</h3>'+
+                            _bx3.innerHTML = '<h3 style="color:#ffffff;margin:0 0 12px;">' + animaTxt("+ 自定义标签") + '</h3>'+
                                 '<input id=\"apcct-tag\" placeholder=\"标签名（英文）\" style=\"width:100%;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ffffff;font-size:13px;outline:none;box-sizing:border-box;margin-bottom:8px;\">'+
                                 '<input id=\"apcct-cn\" placeholder=\"中文翻译\" style=\"width:100%;padding:6px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ffffff;font-size:13px;outline:none;box-sizing:border-box;margin-bottom:8px;\">'+
-                                '<button id=\"apcct-thumb\" style=\"width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:12px;margin-bottom:8px;\">📷 设置缩略图</button>'+
+                                '<button id=\"apcct-thumb\" style=\"width:100%;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:12px;margin-bottom:8px;\">' + animaTxt("📷 设置缩略图") + '</button>'+
                                 '<div style=\"display:flex;gap:8px;\"><button id=\"apcct-ok\" style=\"flex:1;padding:8px;border-radius:6px;border:none;background:linear-gradient(180deg,#e8eef2,#c5d0d8);color:var(--anima-bg);cursor:pointer;font-size:13px;\">确认</button><button id=\"apcct-cancel\" style=\"flex:1;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.1);background:transparent;color:#ccc;cursor:pointer;font-size:13px;\">取消</button></div>';
                             _ov3.appendChild(_bx3); document.body.appendChild(_ov3);
                             var _ti2 = _bx3.querySelector("#apcct-tag");
@@ -1069,7 +1069,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         const selBtn2 = document.createElement("button");
                         selBtn2.textContent = animaTxt("☐ 多选"); selBtn2.title = animaTxt("多选模式");
                         selBtn2.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);cursor:pointer;font-size:13px;background:transparent;color:#ccc;";
-                        selBtn2.onclick = () => { _selMode = !_selMode; selBtn2.style.background = _selMode ? "var(--anima-accent-hi)" : "transparent"; selBtn2.style.color = _selMode ? "var(--anima-accent-soft)" : "var(--anima-mute)"; selBtn2.style.borderColor = _selMode ? "var(--anima-accent-soft)" : "rgba(255,255,255,0.1)"; if (!_selMode) { _selSelected = []; } selBtn2.textContent = _selMode ? ("☑ 多选("+_selSelected.length+")") : "☐ 多选"; _showSelBar2(); renderAll(); };
+                        selBtn2.onclick = () => { _selMode = !_selMode; selBtn2.style.background = _selMode ? "var(--anima-accent-hi)" : "transparent"; selBtn2.style.color = _selMode ? "var(--anima-accent-soft)" : "var(--anima-mute)"; selBtn2.style.borderColor = _selMode ? "var(--anima-accent-soft)" : "rgba(255,255,255,0.1)"; if (!_selMode) { _selSelected = []; } selBtn2.textContent = _selMode ? ("☑ 多选("+_selSelected.length+")") : animaTxt("☐ 多选"); _showSelBar2(); renderAll(); };
                         toolbar.appendChild(selBtn2);
                         // ── 多选浮动栏 ──
                         const selBar2 = document.createElement("div");
@@ -1079,7 +1079,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                 selBar2.style.display = "flex";
                                 selBar2.innerHTML = '<span style="color:var(--anima-accent-soft);font-size:13px;font-weight:600;">已选 '+_selSelected.length+' 个</span>';
                                 const _delAll2 = document.createElement("span");
-                                _delAll2.textContent = "🗑"; _delAll2.title = "删除选中标签";
+                                _delAll2.textContent = "🗑"; _delAll2.title = animaTxt("删除选中标签");
                                 _delAll2.style.cssText = "cursor:pointer;color:#e94560;font-size:14px;";
                                 _delAll2.onclick = () => { if(!confirm("确认删除选中的 "+_selSelected.length+" 个标签？"))return; for (const _st of _selSelected) { if ((_customPresets[ck2]||[]).includes(_st)) { _customPresets[ck2] = _customPresets[ck2].filter(x=>x!==_st); saveCustom(); } else { _deleted[ck2] = _deleted[ck2]||{}; _deleted[ck2][_st] = true; try { localStorage.setItem("apc_deleted", JSON.stringify(_deleted)); } catch(e) {} } } _selSelected = []; selBtn2.textContent = animaTxt("☐ 多选"); selBtn2.style.background = "transparent"; selBtn2.style.color = "var(--anima-mute)"; selBtn2.style.borderColor = "rgba(255,255,255,0.1)"; _selMode = false; _showSelBar2(); renderAll(); };
                                 selBar2.appendChild(_delAll2);
@@ -1094,7 +1094,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                 _clsSel2.onchange = () => { const _cv2 = _clsSel2.value; _okBtn2.style.display = _cv2 ? "inline" : "none"; };
                                 selBar2.appendChild(_clsSel2);
                                 const _okBtn2 = document.createElement("span");
-                                _okBtn2.textContent = "✅"; _okBtn2.title = "确认分类"; _okBtn2.style.cssText = "display:none;cursor:pointer;font-size:14px;";
+                                _okBtn2.textContent = "✅"; _okBtn2.title = animaTxt("确认分类"); _okBtn2.style.cssText = "display:none;cursor:pointer;font-size:14px;";
                                 _okBtn2.onclick = () => { const _cv3 = _clsSel2.value; if (!_cv3) return; for (const _st2 of _selSelected) { _subAssign[_st2] = _cv3; } saveSubAssign(); _selSelected = []; selBtn2.textContent = animaTxt("☐ 多选"); selBtn2.style.background = "transparent"; selBtn2.style.color = "var(--anima-mute)"; selBtn2.style.borderColor = "rgba(255,255,255,0.1)"; _selMode = false; _showSelBar2(); renderAll(); };
                                 selBar2.appendChild(_okBtn2);
                             } else { selBar2.style.display = "none"; }
@@ -1132,7 +1132,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         srchDrop.style.cssText = "display:none;max-height:300px;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);border-radius:8px;background:var(--anima-well-lo);margin-bottom:4px;flex-shrink:0;";
                         bx2.appendChild(srchDrop);
                         let _srchTimer = null;
-                        srch2.oninput = () => { clearTimeout(_srchTimer); _srchTimer = setTimeout(() => { const q = srch2.value.trim(); if(!q){srchDrop.style.display="none";return;} srchDrop.style.display="block"; srchDrop.innerHTML='<div style="color:var(--anima-mute);padding:8px;font-size:13px;">搜索中...</div>'; fetch("/danbooru_anima/fuzzy_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,limit:50})}).then(r=>r.json()).then(d=>{const items=d.tags||d.results||[];srchDrop.innerHTML="";if(!items.length){srchDrop.style.display="none";return;} for(const it of items){const tag=it.tag||it.en||"";if(!tag)continue;const allCurrent=[...presetArr,...(_customPresets[ck2]||[])];if(allCurrent.includes(tag))continue;const row=document.createElement("div");row.style.cssText="padding:5px 10px;cursor:pointer;font-size:13px;color:var(--anima-ink-chip);border-bottom:1px solid rgba(255,255,255,0.04);";row.onmouseover=()=>row.style.background="rgba(255,255,255,0.06)";row.onmouseout=()=>row.style.background="transparent";row.onclick=()=>{srchDrop.style.display="none";srch2.value="";const allCurrent=[...presetArr,...(_customPresets[ck2]||[])];if(!allCurrent.includes(tag)){_customPresets[ck2].push(tag);saveCustom();if(it.cn)_allTranslations[tag]=it.cn;if(_subCat!=="all"){_subAssign[tag]=_subCat;saveSubAssign();}}renderAll();};row.textContent=tag.replace(/_/g," ")+(it.cn?" ("+it.cn+")":"");srchDrop.appendChild(row);}if(!srchDrop.children.length){srchDrop.innerHTML='<div style="color:var(--anima-mute);padding:8px;font-size:13px;text-align:center;">已全部添加，换关键词试试</div>';}}).catch(()=>{srchDrop.style.display="none";});},200);};
+                        srch2.oninput = () => { clearTimeout(_srchTimer); _srchTimer = setTimeout(() => { const q = srch2.value.trim(); if(!q){srchDrop.style.display="none";return;} srchDrop.style.display="block"; srchDrop.innerHTML='<div style="color:var(--anima-mute);padding:8px;font-size:13px;">' + animaTxt("搜索中...") + '</div>'; fetch("/danbooru_anima/fuzzy_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,limit:50})}).then(r=>r.json()).then(d=>{const items=d.tags||d.results||[];srchDrop.innerHTML="";if(!items.length){srchDrop.style.display="none";return;} for(const it of items){const tag=it.tag||it.en||"";if(!tag)continue;const allCurrent=[...presetArr,...(_customPresets[ck2]||[])];if(allCurrent.includes(tag))continue;const row=document.createElement("div");row.style.cssText="padding:5px 10px;cursor:pointer;font-size:13px;color:var(--anima-ink-chip);border-bottom:1px solid rgba(255,255,255,0.04);";row.onmouseover=()=>row.style.background="rgba(255,255,255,0.06)";row.onmouseout=()=>row.style.background="transparent";row.onclick=()=>{srchDrop.style.display="none";srch2.value="";const allCurrent=[...presetArr,...(_customPresets[ck2]||[])];if(!allCurrent.includes(tag)){_customPresets[ck2].push(tag);saveCustom();if(it.cn)_allTranslations[tag]=it.cn;if(_subCat!=="all"){_subAssign[tag]=_subCat;saveSubAssign();}}renderAll();};row.textContent=tag.replace(/_/g," ")+(it.cn?" ("+it.cn+")":"");srchDrop.appendChild(row);}if(!srchDrop.children.length){srchDrop.innerHTML='<div style="color:var(--anima-mute);padding:8px;font-size:13px;text-align:center;">' + animaTxt("已全部添加，换关键词试试") + '</div>';}}).catch(()=>{srchDrop.style.display="none";});},200);};
                         
                         // 身体特征子分类
                         const _subCats = ck2 === "body_features" ? [
@@ -1188,7 +1188,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                         var sc = allCats[si][0], sl = allCats[si][1], sk = allCats[si][2];
                                         var stab = document.createElement("span");
                                         stab.className = "sub-tab";
-                                        stab.textContent = sl; stab.dataset.cat = sc;
+                                        stab.textContent = animaTxt(sl); stab.dataset.cat = sc;
                                         stab.style.cssText = "padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:"+(sc===_subCat?"600":"400")+";color:"+(sc===_subCat?"var(--anima-accent-soft)":"var(--anima-ink-chip)")+";border:1px solid "+(sc===_subCat?"rgba(var(--anima-accent-rgb),0.5)":"rgba(255,255,255,0.12)")+";background:"+(sc===_subCat?"rgba(var(--anima-accent-rgb),0.15)":"rgba(255,255,255,0.04)")+";transition:all 0.2s ease;display:inline-flex;align-items:center;gap:4px;";
                                         stab.onclick = function() {
                                             _subCat = sc;
@@ -1208,7 +1208,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                 // + 按钮
                                 var plusBtn = document.createElement("span");
                                 plusBtn.className = "sub-plus";
-                                plusBtn.textContent = "+"; plusBtn.title = "添加自定义子分类";
+                                plusBtn.textContent = "+"; plusBtn.title = animaTxt("添加自定义子分类");
                                 plusBtn.style.cssText = "padding:6px 10px;border-radius:8px;cursor:pointer;font-size:15px;color:var(--anima-ink-chip);border:1px dashed rgba(255,255,255,0.18);background:rgba(255,255,255,0.03);";
                                 plusBtn.onclick = function(){
                                     var nm = prompt("请输入子分类名称：");
@@ -1235,12 +1235,12 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                             const curPresetArr = (PRESETS[ck2]||[]).filter(t => !(_deleted[ck2]||{})[t]);
                             const allRaw = [...curPresetArr, ...(_customPresets[ck2]||[])];
                             const all = filterBySubCat(allRaw);
-                            if (!all.length) { body2.innerHTML = '<div style="color:var(--anima-mute);text-align:center;padding:30px;">暂无标签</div>'; return; }
+                            if (!all.length) { body2.innerHTML = '<div style="color:var(--anima-mute);text-align:center;padding:30px;">' + animaTxt("暂无标签") + '</div>'; return; }
                             const grid2 = document.createElement("div");
                             grid2.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;";
                             for (const t of all) {
                                 const isCustom = (_customPresets[ck2]||[]).includes(t);
-                                const cn = _allTranslations[t] || (typeof PRESET_TRANSLATIONS!=="undefined"?PRESET_TRANSLATIONS[t]:null) || "";
+                                const cn = (typeof animaIsZh === "function" && !animaIsZh()) ? "" : (_allTranslations[t] || (typeof PRESET_TRANSLATIONS!=="undefined"?PRESET_TRANSLATIONS[t]:null) || "");
                                 const card = document.createElement("div");
                                 card.setAttribute("data-tag", t);
                                 card.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:10px;cursor:pointer;font-size:12px;background:rgba(255,255,255,0.03);border:1px solid "+col+"33;transition:all 0.2s ease;text-align:center;position:relative;box-sizing:border-box;";
@@ -1251,7 +1251,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                     const _idx = _selSelected.indexOf(t);
                                     if (_idx >= 0) { _selSelected.splice(_idx, 1); card.style.border = "1px solid "+col+"33"; card.style.background = "rgba(255,255,255,0.03)"; }
                                     else { _selSelected.push(t); card.style.border = "2px solid var(--anima-accent-soft)"; card.style.background = "rgba(var(--anima-accent-rgb),0.08)"; }
-                                    selBtn2.textContent = "☑ 多选("+_selSelected.length+")";
+                                    selBtn2.textContent = animaTxt("☑ 多选(")+_selSelected.length+")";
                                     _showSelBar2();
                                     return;
                                 }
@@ -1315,15 +1315,15 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                     var hdr3 = document.createElement("div");
                                     hdr3.style.cssText = "display:flex;gap:8px;align-items:center;margin-bottom:8px;cursor:grab;user-select:none;";
                                     hdr3.onmousedown = function(e3){ var dx=e3.clientX-bx3.offsetLeft,dy=e3.clientY-bx3.offsetTop; function mm(ev){bx3.style.left=(ev.clientX-dx)+'px';bx3.style.top=(ev.clientY-dy)+'px'} function mu(){document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);try{localStorage.setItem("apc_gelpop_pos",JSON.stringify({left:parseInt(bx3.style.left)||0,top:parseInt(bx3.style.top)||0}));}catch(e){} setTimeout(function(){ window.clampPopup(bx3); },0);} document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu); };
-                                    hdr3.innerHTML = '<span style="color:var(--anima-accent-soft);font-weight:bold;">🔍 缩略图：</span><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:13px;">'+t.replace(/_/g," ")+'</span><span style="color:var(--anima-mute);font-size:13px;margin-left:4px;">点击图片进入裁剪</span>';
+                                    hdr3.innerHTML = '<span style="color:var(--anima-accent-soft);font-weight:bold;">' + animaTxt("🔍 缩略图：") + '</span><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:13px;">'+t.replace(/_/g," ")+'</span><span style="color:var(--anima-mute);font-size:13px;margin-left:4px;">' + animaTxt("点击图片进入裁剪") + '</span>';
                                     // Solo 开关
                                     var _soloOn = false; // 默认不限制人数
                                     var soloBtn = document.createElement("button");
-                                    soloBtn.textContent = "👤"; soloBtn.title = "单人筛选开关";
+                                    soloBtn.textContent = "👤"; soloBtn.title = animaTxt("单人筛选开关");
                                     soloBtn.style.cssText = "padding:5px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:#ccc;cursor:pointer;font-size:13px;";
                                     soloBtn.onclick = function(){
                                         _soloOn = !_soloOn;
-                                        soloBtn.textContent = "👤"; soloBtn.title = _soloOn ? "单人筛选：开" : "单人筛选：关";
+                                        soloBtn.textContent = "👤"; soloBtn.title = _soloOn ? animaTxt("单人筛选：开") : animaTxt("单人筛选：关");
                                         soloBtn.style.background = _soloOn ? "var(--anima-accent-hi)" : "transparent";
                                         soloBtn.style.color = _soloOn ? "var(--anima-accent-soft)" : "#ccc";
                                         soloBtn.style.borderColor = _soloOn ? "var(--anima-accent-soft)" : "rgba(255,255,255,0.06)";
@@ -1336,7 +1336,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                     sortBtn.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:#ccc;cursor:pointer;font-size:13px;";
                                     sortBtn.onclick = function(){
                                         _gelSort = _gelSort==="score"?"date":"score";
-                                        sortBtn.textContent = _gelSort==="score"?"⭐ 评分":"🕐 最新";
+                                        sortBtn.textContent = _gelSort==="score"?animaTxt("⭐ 评分"):"🕐 最新";
                                         doGelSearch(0);
                                     };
                                     // 分级多选
@@ -1449,10 +1449,10 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                             zoomLabel2.style.cssText="color:#ccc;font-size:12px;min-width:40px;";
                                             var origApply2=applyZoom2; applyZoom2=function(){ origApply2(); zoomLabel2.textContent=zoom2+"%"; zoomSlider2.value=zoom2; };
                                             var cbtnCancel2 = document.createElement("button");
-                                            cbtnCancel2.textContent="\u53d6\u6d88";cbtnCancel2.style.cssText="padding:8px 18px;border-radius:8px;border:1px solid #444;background:transparent;color:#aaa;cursor:pointer;font-size:13px;margin-left:auto;";
+                                            cbtnCancel2.textContent=animaTxt("取消");cbtnCancel2.style.cssText="padding:8px 18px;border-radius:8px;border:1px solid #444;background:transparent;color:#aaa;cursor:pointer;font-size:13px;margin-left:auto;";
                                             cbtnCancel2.onclick=function(){cov2.remove();};
                                             var cbtnSkip2 = document.createElement("button");
-                                            cbtnSkip2.textContent="\u{1f5bc} \u4e0d\u88c1\u526a";cbtnSkip2.style.cssText="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--anima-ink-chip);cursor:pointer;font-size:13px;";
+                                            cbtnSkip2.textContent=animaTxt("🖼 不裁剪");cbtnSkip2.style.cssText="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--anima-ink-chip);cursor:pointer;font-size:13px;";
                                             cbtnSkip2.onclick=function(){ saveLocalThumb(dataUrl); };
                                             function saveLocalThumb(dataUrl2){
                                                 fetch("/danbooru_anima/save_thumb",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tag:t, image:dataUrl2})}).then(function(r3){return r3.json();}).then(function(d3){
@@ -1463,7 +1463,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                                 }).catch(function(){});
                                             }
                                             var cbtnOk2 = document.createElement("button");
-                                            cbtnOk2.textContent="\u2705 \u786e\u8ba4";cbtnOk2.style.cssText="padding:8px 18px;border-radius:8px;border:none;background:var(--anima-accent-hi);color:var(--anima-accent-soft);cursor:pointer;font-weight:bold;font-size:13px;";
+                                            cbtnOk2.textContent=animaTxt("✅ 确认");cbtnOk2.style.cssText="padding:8px 18px;border-radius:8px;border:none;background:var(--anima-accent-hi);color:var(--anima-accent-soft);cursor:pointer;font-weight:bold;font-size:13px;";
                                             cbtnOk2.onclick=function(){
                                                 var nw2=cimg2.naturalWidth, nh2=cimg2.naturalHeight;
                                                 var scale2 = imgScale2 * (zoom2/100);
@@ -1491,11 +1491,11 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                     hdr3.appendChild(soloBtn); hdr3.appendChild(sortBtn); hdr3.appendChild(ratingBar); hdr3.appendChild(cls3); bx3.appendChild(hdr3);
                                     var grid3 = document.createElement("div");
                                     grid3.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow-y:auto;flex:1;min-height:200px;";
-                                    grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">搜索中...</div>';
+                                    grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("搜索中...") + '</div>';
                                     bx3.appendChild(grid3); document.body.appendChild(bx3);
                                     var _gelPage = 0;
                                     function doGelSearch(pg) {
-                                        _gelPage = pg; grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">搜索中...</div>';
+                                        _gelPage = pg; grid3.innerHTML = '<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("搜索中...") + '</div>';
                                         var _q = q;
                                         if (_soloOn) _q = "solo "+_q;
                                         var ratingArr = _gelAll ? null : Object.keys(_gelRatings).filter(function(k){return _gelRatings[k];});
@@ -1503,7 +1503,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                         fetch("/gelbooru_anima/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tags:_q,page:pg,limit:30,order:_gelSort,rating:allSel})}).then(function(r2){return r2.json();}).then(function(d2){
                                         var posts = d2.posts||[];
                                         grid3.innerHTML = "";
-                                        if(!posts.length){grid3.innerHTML='<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">无结果</div>';return;}
+                                        if(!posts.length){grid3.innerHTML='<div style="color:var(--anima-mute);text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("无结果") + '</div>';return;}
                                         posts.forEach(function(p){
                                             var c2 = document.createElement("div");
                                             c2.style.cssText = "border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:all 0.2s;min-height:200px;position:relative;background:rgba(255,255,255,0.03);";
@@ -1567,10 +1567,10 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                                 zoomLabel.style.cssText="color:#ccc;font-size:12px;min-width:40px;";
                                                 var origApply=applyZoom; applyZoom=function(){ origApply(); zoomLabel.textContent=zoom+"%"; zoomSlider.value=zoom; };
                                                 var cbtnCancel = document.createElement("button");
-                                                cbtnCancel.textContent="\u53d6\u6d88";cbtnCancel.style.cssText="padding:8px 18px;border-radius:8px;border:1px solid #444;background:transparent;color:#aaa;cursor:pointer;font-size:13px;margin-left:auto;";
+                                                cbtnCancel.textContent=animaTxt("取消");cbtnCancel.style.cssText="padding:8px 18px;border-radius:8px;border:1px solid #444;background:transparent;color:#aaa;cursor:pointer;font-size:13px;margin-left:auto;";
                                                 cbtnCancel.onclick=function(){cov.remove();};
                                                 var cbtnOk = document.createElement("button");
-                                                cbtnOk.textContent="\u2705 \u786e\u8ba4";cbtnOk.style.cssText="padding:8px 18px;border-radius:8px;border:none;background:var(--anima-accent-hi);color:var(--anima-accent-soft);cursor:pointer;font-weight:bold;font-size:13px;";
+                                                cbtnOk.textContent=animaTxt("✅ 确认");cbtnOk.style.cssText="padding:8px 18px;border-radius:8px;border:none;background:var(--anima-accent-hi);color:var(--anima-accent-soft);cursor:pointer;font-weight:bold;font-size:13px;";
                                                 cbtnOk.onclick=function(){
                                                     var nw2=cimg.naturalWidth, nh2=cimg.naturalHeight;
                                                     var scale2 = imgScale * (zoom/100);
@@ -1593,7 +1593,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                                 };
                                                 cbar.appendChild(zoomOut);cbar.appendChild(zoomSlider);cbar.appendChild(zoomIn);cbar.appendChild(zoomLabel);
                                                 var cbtnSkip = document.createElement("button");
-                                                cbtnSkip.textContent="\u{1f5bc} \u4e0d\u88c1\u526a";cbtnSkip.style.cssText="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--anima-ink-chip);cursor:pointer;font-size:13px;";
+                                                cbtnSkip.textContent=animaTxt("🖼 不裁剪");cbtnSkip.style.cssText="padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--anima-ink-chip);cursor:pointer;font-size:13px;";
                                                 cbtnSkip.onclick=function(){
                                                     _thumbs2[t] = JSON.stringify({url:imgUrl, px:50, py:50, zoom:0});
                                                     saveThumbs2();
@@ -1632,7 +1632,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                         pgBar.appendChild(pgPrev); pgBar.appendChild(pgNext);
                                         var oldPg = bx3.querySelector(".gel-pg-bar"); if(oldPg) oldPg.remove();
                                         pgBar.className = "gel-pg-bar"; bx3.appendChild(pgBar);
-                                    }).catch(function(){grid3.innerHTML='<div style="color:#e94560;text-align:center;grid-column:1/-1;padding:20px;">搜索失败</div>';});
+                                    }).catch(function(){grid3.innerHTML='<div style="color:#e94560;text-align:center;grid-column:1/-1;padding:20px;">' + animaTxt("搜索失败") + '</div>';});
                                     }
                                     doGelSearch(0);
                                 };
@@ -1647,7 +1647,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                                     const cnEdit = document.createElement("span");
                                     cnEdit.textContent = cn || "点击添加翻译";
                                     cnEdit.style.cssText = "color:"+(cn?"var(--anima-ink-chip)":"#555")+";font-size:13px;line-height:1.2;cursor:text;border-bottom:1px dashed rgba(255,255,255,0.15);padding:0 4px;";
-                                    cnEdit.title = "点击编辑翻译";
+                                    cnEdit.title = animaTxt("点击编辑翻译");
                                     cnEdit.onclick = function(e3){ e3.stopPropagation();
                                         var inp3 = document.createElement("input");
                                         inp3.type="text";inp3.value=cn||"";
@@ -1705,7 +1705,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             catRow.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;padding:4px 0;margin-bottom:4px;";
             for (const [ck, cl, cc] of CATS) {
                 const btn = document.createElement("span");
-                btn.textContent = cl; btn.title = cl + " - 管理标签";
+                btn.textContent = animaTxt(cl); btn.title = animaTxt(cl) + " - " + animaTxt("管理标签");
                 btn.style.cssText = "padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;color:"+cc+";border:1px solid "+cc+"44;background:rgba(255,255,255,0.03);transition:all 0.2s ease;user-select:none;";
                 btn.onmouseover = () => { btn.style.background=cc+"22"; btn.style.borderColor=cc; };
                 btn.onmouseout = () => { btn.style.background="rgba(255,255,255,0.03)"; btn.style.borderColor=cc+"44"; };
@@ -1736,7 +1736,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                     const row = document.createElement("div");
                     row.style.cssText = "display:flex;gap:4px;align-items:center;";
                     const inp = document.createElement("input");
-                    inp.type = "text"; inp.value = it.cn || ""; inp.placeholder = animaTxt("输入中文，点左边 🌐 译成英文");
+                    inp.type = "text"; inp.value = it.cn || ""; inp.placeholder = animaTxt("直接填写。点 🌐 才翻译，不点就原样使用");
                     inp.style.cssText = "flex:1;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,14,.88);color:#ffffff;font-size:13px;outline:none;";
                     const posSel = document.createElement("select");
                     posSel.style.cssText = "padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(8,10,14,.88);color:#ffffff;font-size:12px;";
@@ -1746,7 +1746,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                     ];
                     for (const [pv, pl] of positions) {
                         const opt = document.createElement("option");
-                        opt.value = pv; opt.textContent = pl;
+                        opt.value = pv; opt.textContent = animaTxt(pl);
                         if (it.position === pv) opt.selected = true;
                         posSel.appendChild(opt);
                     }
@@ -1756,12 +1756,13 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                     delBtn.onclick = function(){ _nlItems.splice(i,1); renderNL(); setTimeout(function(){ try { if (!_nlItems.length) { _nlItems = JSON.parse(w.natural_language?.value || "[]"); renderNL(); } } catch(e) {} }, 200); setTimeout(function(){ try { if (!_nlItems.length) { _nlItems = JSON.parse(w.natural_language?.value || "[]"); renderNL(); } } catch(e) {} }, 800); syncNL(); };
                     
                     let _nlTimer = null;
-                    inp.oninput = function(){ _nlItems[i].cn = inp.value; syncNL(); };
+                    inp.oninput = function(){ _nlItems[i].cn = inp.value; _nlItems[i].en = ""; if (row._enLabel) row._enLabel.textContent = ""; syncNL(); };
                     var tlBtn = document.createElement("button");
                     tlBtn.textContent = "🌐"; tlBtn.title = animaTxt("翻译为英文");
                     tlBtn.style.cssText = "padding:4px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.16);cursor:pointer;background:var(--anima-accent-hi);color:var(--anima-accent-soft);font-size:12px;";
                     tlBtn.onclick = function(){ 
                         var q = inp.value.trim(); if (!q) return;
+                        if (!/[\u4e00-\u9fff]/.test(q)) { _nlItems[i].en = ""; if (row._enLabel) row._enLabel.textContent = ""; syncNL(); return; }
                         tlBtn.textContent = "..."; tlBtn.disabled = true;
                         translateNL(q, function(en){ 
                             _nlItems[i].en = en; syncNL(); if (row._enLabel) row._enLabel.textContent = en;
@@ -1807,7 +1808,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
             // ── 预览（右侧浮窗） ──
             const previewCard = document.createElement("div");
             previewCard.style.cssText = "flex-shrink:0;margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:8px;";
-            previewCard.appendChild($el("span",{textContent:"👁️ 预览",style:{color:"#ffffff",fontSize:"14px",fontWeight:"800",display:"block",marginBottom:"6px",letterSpacing:"0"}}));
+            previewCard.appendChild($el("span",{textContent:animaTxt("👁️ 预览"),style:{color:"#ffffff",fontSize:"14px",fontWeight:"800",display:"block",marginBottom:"6px",letterSpacing:"0"}}));
             const previewEl = document.createElement("div");
             previewEl.style.cssText = "color:var(--anima-ink-chip);font-size:13px;line-height:1.8;min-height:24px;word-break:break-all;background:rgba(8,10,14,.88);padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);white-space:pre-wrap;";
             previewCard.appendChild(previewEl);
@@ -1836,13 +1837,13 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                 ov.onclick = function(e){ if(e.target===ov) ov.remove(); };
                 var bx = document.createElement("div");
                 bx.style.cssText = "background:linear-gradient(180deg,#1c2228 0%,#14181c 140px);border:1px solid #2a3238;border-radius:14px;box-shadow:0 18px 50px -12px rgba(0,0,0,0.7);padding:12px;width:600px;max-height:85vh;overflow-y:auto;display:flex;flex-direction:column;";
-                bx.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:14px;">角色卡</span><button id="ccl-close" style="padding:3px 10px;border-radius:999px;border:1px solid rgba(233,69,96,0.4);cursor:pointer;background:linear-gradient(135deg,rgba(233,69,96,0.15),rgba(233,69,96,0.06));color:#e94560;font-size:12px;font-weight:bold;">关闭</button></div><div id="ccl-body" style="color:var(--anima-mute);text-align:center;padding:20px;">加载中...</div>';
+                bx.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:var(--anima-accent-soft);font-weight:bold;font-size:14px;">' + animaTxt("角色卡") + '</span><button id="ccl-close" style="padding:3px 10px;border-radius:999px;border:1px solid rgba(233,69,96,0.4);cursor:pointer;background:linear-gradient(135deg,rgba(233,69,96,0.15),rgba(233,69,96,0.06));color:#e94560;font-size:12px;font-weight:bold;">' + animaTxt("关闭") + '</button></div><div id="ccl-body" style="color:var(--anima-mute);text-align:center;padding:20px;">' + animaTxt("加载中...") + '</div>';
                 bx.querySelector("#ccl-close").onclick = function(){ ov.remove(); };
                 document.body.appendChild(bx);
                 fetch("/anima_random/character_cards").then(function(r){return r.json()}).then(function(d){
                     var cards = d.cards||[]; var body = bx.querySelector("#ccl-body");
                     body.innerHTML = ""; body.style.cssText = "";
-                    if(!cards.length){ body.innerHTML = '<div style="color:var(--anima-mute);text-align:center;padding:20px;">暂无角色卡</div>'; return; }
+                    if(!cards.length){ body.innerHTML = '<div style="color:var(--anima-mute);text-align:center;padding:20px;">' + animaTxt("暂无角色卡") + '</div>'; return; }
                     var grid = document.createElement("div");
                     grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;";
                     for(var i=0;i<cards.length;i++){ (function(cc){
@@ -1867,7 +1868,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         card.appendChild(edBtn); grid.appendChild(card);
                     })(cards[i]); }
                     body.appendChild(grid);
-                }).catch(function(){ bx.querySelector("#ccl-body").innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">加载失败</div>'; });
+                }).catch(function(){ bx.querySelector("#ccl-body").innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">' + animaTxt("加载失败") + '</div>'; });
             }
 
             function showCharCardManager() {
@@ -1877,7 +1878,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                 var bx = document.createElement("div");
                 bx.style.cssText = "background:linear-gradient(180deg,#1c2228 0%,#14181c 140px);border:1px solid #2a3238;border-radius:14px;box-shadow:0 18px 50px -12px rgba(0,0,0,0.7);padding:12px;width:650px;max-height:85vh;overflow-y:auto;display:flex;flex-direction:column;pointer-events:auto;";
                 bx.style.cursor = "grab";
-                bx.innerHTML = "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;\"><span style=\"color:var(--anima-accent-soft);font-weight:bold;font-size:15px;\">角色卡管理</span><button id=\"ccm-close\" style=\"padding:3px 10px;border-radius:999px;border:1px solid rgba(233,69,96,0.4);cursor:pointer;background:linear-gradient(135deg,rgba(233,69,96,0.15),rgba(233,69,96,0.06));color:#e94560;font-size:12px;font-weight:bold;\">关闭</button></div><div id=\"ccm-grid\" style=\"color:var(--anima-mute);text-align:center;padding:20px;\">加载中...</div>";
+                bx.innerHTML = "<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;\"><span style=\"color:var(--anima-accent-soft);font-weight:bold;font-size:15px;\">" + animaTxt('角色卡管理') + "</span><button id=\"ccm-close\" style=\"padding:3px 10px;border-radius:999px;border:1px solid rgba(233,69,96,0.4);cursor:pointer;background:linear-gradient(135deg,rgba(233,69,96,0.15),rgba(233,69,96,0.06));color:#e94560;font-size:12px;font-weight:bold;\">" + animaTxt('关闭') + "</button></div><div id=\"ccm-grid\" style=\"color:var(--anima-mute);text-align:center;padding:20px;\">" + animaTxt('加载中...') + "</div>";
                 bx.querySelector("#ccm-close").onclick = function(){ _ccmClean(); ov.remove(); };
                 ov.onclick = function(e){ if(e.target===ov) { _ccmClean(); ov.remove(); } };
                 // 拖拽
@@ -1894,7 +1895,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                 fetch("/anima_random/character_cards").then(function(r){return r.json()}).then(function(d){
                     var cards = d.cards || [];
                     grid.innerHTML = ""; grid.style.display = "grid"; grid.style.gridTemplateColumns = "repeat(auto-fill,minmax(180px,1fr))"; grid.style.gap = "8px";
-                    if (!cards.length) { grid.style.display = "block"; grid.innerHTML = "<div style=\"color:var(--anima-mute);text-align:center;padding:20px;\">暂无角色卡</div>"; return; }
+                    if (!cards.length) { grid.style.display = "block"; grid.innerHTML = "<div style=\"color:var(--anima-mute);text-align:center;padding:20px;\">" + animaTxt('暂无角色卡') + "</div>"; return; }
                     for (var ci=0; ci<cards.length; ci++) {
                         var cd = cards[ci];
                         var card = document.createElement("div");
@@ -1945,7 +1946,7 @@ if (!_mSelected.length && !w.meta_tags?.value) { _mSelected = ["highres","absurd
                         card.appendChild(outBtn);
                         grid.appendChild(card);
                     }
-                }).catch(function(){ grid.innerHTML = "<div style=\"color:#e94560;text-align:center;padding:20px;\">加载失败</div>"; });
+                }).catch(function(){ grid.innerHTML = "<div style=\"color:#e94560;text-align:center;padding:20px;\">" + animaTxt('加载失败') + "</div>"; });
             }
 function refreshPreview() {
                 const mode = MODES[w.model_mode?.value || 0];
@@ -1987,7 +1988,7 @@ const mt = _mtArr.join(", ");
                 // Insert NL items at correct positions
                 var nlItems2 = []; try { nlItems2 = JSON.parse(w.natural_language?.value || "[]"); } catch(e) {}
                 var nlGroups = {};
-                for (var _ni = 0; _ni < nlItems2.length; _ni++) { var _it = nlItems2[_ni]; var _en = (_it.en||"").trim().replace(/\.$/, "").trim(); if (!_en) continue; var _pos = _it.position || "end"; if (!nlGroups[_pos]) nlGroups[_pos] = []; nlGroups[_pos].push(_en); }
+                for (var _ni = 0; _ni < nlItems2.length; _ni++) { var _it = nlItems2[_ni]; var _en = (_it.en||"").trim().replace(/\.$/, "").trim(); if (!_en) _en = (_it.cn||"").trim().replace(/\.$/, "").trim(); if (!_en) continue; var _pos = _it.position || "end"; if (!nlGroups[_pos]) nlGroups[_pos] = []; nlGroups[_pos].push(_en); }
                 // Map NL positions to insertion points in rawSegs
                 var _nlPosToSeg = {"after_quality":"quality","after_time":"time","after_meta":"meta","after_safety":"safety","after_count":"count","after_character":"char","after_artist":"artist"};
                 function insertNL(nlPos) { if (!nlGroups[nlPos]) return; var targetPos = _nlPosToSeg[nlPos]; var insertIdx = rawSegs.length; if (targetPos) { for (var i = rawSegs.length - 1; i >= 0; i--) { if (rawSegs[i][0] === targetPos) { insertIdx = i + 1; break; } } } rawSegs.splice(insertIdx, 0, ...nlGroups[nlPos].map(function(e){ return ["nl", e]; })); delete nlGroups[nlPos]; }
@@ -2003,7 +2004,7 @@ const mt = _mtArr.join(", ");
                 var CAT_COL = {quality:"var(--anima-accent-soft)",time:"var(--anima-accent-soft)",meta:"var(--anima-accent-soft)",safety:"#ef9a9a",count:"var(--anima-accent-soft)",char:"#e2c48a",series:"#8fc9c0",artist:"#e3a8b8",general:"#e8d48a",nl:"var(--anima-accent-soft)"};
                 var rawPartsHtml = rawSegs.filter(function(s){ return s[0]!=="start"; }).map(function(s){ var pos=s[0],txt=s[1]; var col=CAT_COL[pos]||"var(--anima-ink-chip)"; return '<span style="color:'+col+'">'+txt+'</span>'; });
                 var isZH = (typeof animaIsZh === "function") ? animaIsZh() : true;
-var CAT_ZH = {quality:isZH?"质量词":"Quality",time:isZH?"时间词":"Time",meta:isZH?"元标签":"Meta",safety:isZH?"安全词":"Safety",count:isZH?"计数":"Count",char:isZH?"角色":"Character",series:isZH?"系列":"Series",artist:isZH?"画师":"Artist",general:isZH?"通用":"General",nl:isZH?"自然语言":"NL"};
+var CAT_ZH = {quality:isZH?"质量词":"Quality",time:isZH?"时间词":"Time",meta:isZH?"元标签":"Meta",safety:isZH?"安全词":"Safety",count:isZH?"计数":"Count",char:isZH?animaTxt("角色"):"Character",series:isZH?animaTxt("系列"):"Series",artist:isZH?animaTxt("画师"):"Artist",general:isZH?"通用":"General",nl:isZH?"自然语言":"NL"};
 var pvLines = [];
 function pvLine(cat, txt) { if(!txt)return; pvLines.push('<span style="color:'+(CAT_COL[cat]||"#fff")+';font-weight:600;">['+CAT_ZH[cat]+']</span> <span style="color:#ccc;">'+txt+'</span>'); }
 pvLine("quality", q);
@@ -2014,8 +2015,8 @@ pvLine("series", s.split(",").map(fmtTag).join(", "));
 pvLine("artist", isAnima ? fmtArtist(a) : fmtTag(a));
 pvLine("general", g.split(",").map(fmtTag).join(", "));
 var nlItems2 = []; try { nlItems2 = JSON.parse(w.natural_language?.value || "[]"); } catch(e) {}
-for (var _ni = 0; _ni < nlItems2.length; _ni++) { var _it = nlItems2[_ni]; var _en2 = (_it.en||"").trim().replace(/\.$/, "").trim(); if (_en2) pvLine("nl", _en2); }
-previewEl.innerHTML = (rawPartsHtml.length ? '<div style="color:var(--anima-accent-soft);font-size:13px;font-weight:700;margin-bottom:4px;letter-spacing:0;">📋 完整提示词</div><div style="padding:8px 10px;background:rgba(var(--anima-accent-rgb),0.06);border:1px solid rgba(var(--anima-accent-rgb),0.14);border-radius:8px;color:var(--anima-ink-chip);font-size:13px;word-break:break-all;margin-bottom:8px;">'+rawPartsHtml.join(", ")+'</div>' : "") + (pvLines.length ? '<div style="color:var(--anima-mute);font-size:12px;margin-bottom:2px;">'+(isZH?"分类明细":"Details")+'</div>'+pvLines.join("<br>") : "");
+for (var _ni = 0; _ni < nlItems2.length; _ni++) { var _it = nlItems2[_ni]; var _en2 = (_it.en||"").trim().replace(/\.$/, "").trim(); if (!_en2) _en2 = (_it.cn||"").trim().replace(/\.$/, "").trim(); if (_en2) pvLine("nl", _en2); }
+previewEl.innerHTML = (rawPartsHtml.length ? '<div style="color:var(--anima-accent-soft);font-size:13px;font-weight:700;margin-bottom:4px;letter-spacing:0;">' + animaTxt('📋 完整提示词') + '</div><div style="padding:8px 10px;background:rgba(var(--anima-accent-rgb),0.06);border:1px solid rgba(var(--anima-accent-rgb),0.14);border-radius:8px;color:var(--anima-ink-chip);font-size:13px;word-break:break-all;margin-bottom:8px;">'+rawPartsHtml.join(", ")+'</div>' : "") + (pvLines.length ? '<div style="color:var(--anima-mute);font-size:12px;margin-bottom:2px;">'+(isZH?"分类明细":"Details")+'</div>'+pvLines.join("<br>") : "");
             }
             refreshPreview();
 

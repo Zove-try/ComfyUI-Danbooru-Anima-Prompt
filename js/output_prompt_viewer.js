@@ -11517,7 +11517,7 @@
         other: "其他"
     };
     function modelLabel(id) {
-        return MODEL_LABELS[id] || id || "";
+        return T(MODEL_LABELS[id] || id || "");
     }
     function modelKeyList() {
         var seen = Object.create(null);

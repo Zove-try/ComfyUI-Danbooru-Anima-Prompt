@@ -133,7 +133,7 @@ app.registerExtension({
             const btns = {};
             for (const [mk, ml] of [["artists","🎨 画师"],["characters","👤 角色"]]) {
                 const b = document.createElement("button");
-                b.textContent = ml;
+                b.textContent = animaTxt(ml);
                 b.style.cssText = `padding:6px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:bold;background:${mk===mode?"linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi))":"transparent"};color:${mk===mode?"#ffffff":"var(--anima-mute)"};box-shadow:${mk===mode?"0 0 12px rgba(var(--anima-accent-rgb),0.4)":"none"};transition:all 0.2s;`;
                 b.onclick = () => {
                     mode = mk;
@@ -145,7 +145,7 @@ app.registerExtension({
                         v.style.boxShadow = k===mode?"0 0 12px rgba(var(--anima-accent-rgb),0.4)":"none";
                     }
                     favTabBtn.style.background = "transparent"; favTabBtn.style.color = "var(--anima-mute)"; favTabBtn.style.borderColor = "var(--anima-line)";
-                    inp.placeholder = mk==="characters"?"搜索角色名...":"搜索画师名...";
+                    inp.placeholder = mk==="characters"?animaTxt("搜索角色名..."):animaTxt("搜索画师名...");
                     loadFacets();
                     if (inp.value.trim()) { clearTimeout(_searchTimer); search(); }
                     else doSearch("");
@@ -232,7 +232,7 @@ app.registerExtension({
                 };
                 const statBadge = document.createElement("span");
                 statBadge.style.cssText = "padding:3px 12px;border-radius:999px;background:linear-gradient(135deg,rgba(var(--anima-accent-rgb),0.18),rgba(var(--anima-accent-rgb),0.12));border:1px solid rgba(var(--anima-accent-rgb),0.3);color:var(--anima-accent-soft);font-size:11px;font-weight:bold;";
-                statBadge.textContent = "共 " + _countAll() + " 个";
+                statBadge.textContent = animaTxt("共 ") + _countAll() + animaTxt(" 个");
                 hdr.appendChild(statBadge);
                 const hdrTip = document.createElement("span");
                 hdrTip.textContent = animaTxt("点击收藏可搜索");
@@ -268,7 +268,7 @@ app.registerExtension({
                 const favTabs = {};
                 for (const [cat, label] of [["animadex_artists","🎨 画师"],["animadex_characters","👤 角色"]]) {
                     const tb = document.createElement("button");
-                    tb.textContent = label;
+                    tb.textContent = animaTxt(label);
                     tb.style.cssText = "padding:6px 16px;border-radius:10px 10px 0 0;border:1px solid var(--anima-line);border-bottom:none;cursor:pointer;font-size:12px;font-weight:bold;background:linear-gradient(135deg,rgba(var(--anima-accent-rgb),0.2),rgba(var(--anima-accent-rgb),0.12));color:var(--anima-accent-soft);transition:all .2s;";
                     tb.onclick = () => {
                         favTab = cat;
@@ -334,7 +334,7 @@ app.registerExtension({
                     secIcon.textContent = cat === "animadex_artists" ? "🎨" : "👤";
                     secIcon.style.cssText = "font-size:26px;filter:drop-shadow(0 0 5px rgba(var(--anima-accent-rgb),0.3));";
                     const secLabel = document.createElement("span");
-                    secLabel.textContent = catLabels[cat];
+                    secLabel.textContent = animaTxt(catLabels[cat]);
                     secLabel.style.cssText = "color:#e0e0e0;font-size:13px;font-weight:bold;";
                     const secCount = document.createElement("span");
                     secCount.textContent = String(total);
@@ -464,7 +464,7 @@ app.registerExtension({
                         del.onmouseout = () => { del.style.background = "rgba(233,69,96,0.85)"; del.style.transform = ""; };
                         del.onclick = (e) => {
                             e.stopPropagation();
-                            toggleFav(tag, cat, "").then(() => { loadFavCache(true); statBadge.textContent = "共 " + _countAll() + " 个"; renderFavPage(); });
+                            toggleFav(tag, cat, "").then(() => { loadFavCache(true); statBadge.textContent = animaTxt("共 ") + _countAll() + animaTxt(" 个"); renderFavPage(); });
                         };
                         chip.appendChild(del);
                         const lbBox = document.createElement("div");
@@ -512,7 +512,7 @@ bx.appendChild(hdr);
             const sortBtns = {};
             for (const [sk, sl] of [["count","🔥 热门"],["fav_count","❤️ 最多喜欢"],["random","🔀 随机"]]) {
                 const sb = document.createElement("button");
-                sb.textContent = sl;
+                sb.textContent = animaTxt(sl);
                 sb.style.cssText = `padding:6px 13px;border-radius:10px;border:1px solid ${sk===sortMode?"rgba(var(--anima-accent-rgb),0.5)":"var(--anima-line)"};cursor:pointer;font-size:12px;font-weight:bold;background:${sk===sortMode?"linear-gradient(135deg,rgba(var(--anima-accent-rgb),0.2),rgba(var(--anima-accent-rgb),0.12))":"transparent"};color:${sk===sortMode?"var(--anima-accent-soft)":"var(--anima-mute)"};transition:all 0.2s;`;
                 sb.onmouseover = () => { if (sk!==sortMode) { sb.style.borderColor = "#4b5563"; sb.style.color = "#c9d1d9"; } };
                 sb.onmouseout = () => { if (sk!==sortMode) { sb.style.borderColor = "var(--anima-line)"; sb.style.color = "var(--anima-mute)"; } };
@@ -619,7 +619,7 @@ bx.appendChild(hdr);
                 clearTimeout(_acTimer);
                 _acTimer = setTimeout(async () => {
                     if (acList.style.display === "none" || acList.innerHTML === "") {
-                        acList.innerHTML = '<div style="padding:8px;text-align:center;color:#6e7681;font-size:11px;">⏳ 搜索建议...</div>';
+                        acList.innerHTML = '<div style="padding:8px;text-align:center;color:#6e7681;font-size:11px;">' + animaTxt("⏳ 搜索建议...") + '</div>';
                         acList.style.display = "block";
                     }
                     try {
@@ -681,6 +681,7 @@ bx.appendChild(hdr);
             };
 
             function fmtVal(key, val) {
+                if (typeof animaIsZh === "function" && !animaIsZh()) return String(val || "").replace(/_/g, " ");
                 return TRANS[val] || val.replace(/_/g, " ");
             }
 
@@ -703,7 +704,7 @@ bx.appendChild(hdr);
 
                     const label = document.createElement("span");
                     label.style.cssText = "color:var(--anima-mute);font-size:10px;font-weight:bold;white-space:nowrap;";
-                    label.textContent = LABELS[key] || key;
+                    label.textContent = animaTxt(LABELS[key] || key);
 
                     const sel = document.createElement("select");
                     sel.style.cssText = `padding:3px 8px;border-radius:7px;border:1px solid ${filters[key]?"var(--anima-accent-soft)":"var(--anima-line)"};background:var(--anima-bg);color:var(--anima-ink);font-size:10px;cursor:pointer;outline:none;max-width:140px;transition:border-color 0.2s;`;
@@ -825,7 +826,7 @@ bx.appendChild(hdr);
                         return;
                     }
                     pageBar.style.display = "none";
-                    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--anima-mute-dim);"><div style="font-size:52px;margin-bottom:14px;opacity:0.6;">🔍</div><div style="font-size:15px;color:var(--anima-mute);">输入关键词搜索 AnimaDex</div><div style="font-size:11px;color:var(--anima-mute-dim);margin-top:6px;">切换画师/角色模式 · 下拉筛选 · 点击卡片选中并输出</div></div>';
+                    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--anima-mute-dim);"><div style="font-size:52px;margin-bottom:14px;opacity:0.6;">🔍</div><div style="font-size:15px;color:var(--anima-mute);">' + animaTxt('输入关键词搜索 AnimaDex') + '</div><div style="font-size:11px;color:var(--anima-mute-dim);margin-top:6px;">' + animaTxt('切换画师/角色模式 · 下拉筛选 · 点击卡片选中并输出') + '</div></div>';
                     return;
                 }
                 for (const r of results) {
@@ -991,7 +992,7 @@ bx.appendChild(hdr);
                 }
                 const ac = new AbortController();
                 _searchAbort = ac;
-                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--anima-mute);">⏳ 搜索中...</div>';
+                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--anima-mute);">' + animaTxt("⏳ 搜索中...") + '</div>';
                 pageBar.style.display = "none";
                 const wantSkip = skipFavs && sortMode === "random" && !(q || "").trim();
                 let favSet = null;

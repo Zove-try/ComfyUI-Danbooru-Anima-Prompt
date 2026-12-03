@@ -759,9 +759,9 @@ if (!window.animaSiteJumpMenu) {
             var groups = opts.groups || {};
             var trans = opts.translations || {};
             var cats = [
-                { key: "artist", label: "画师", icon: "🎨", empty: "这张图没有画师" },
-                { key: "character", label: "角色", icon: "👤", empty: "这张图没有角色" },
-                { key: "series", label: "系列", icon: "📺", empty: "这张图没有系列" }
+                { key: "artist", label: animaTxt("画师"), icon: "🎨", empty: "这张图没有画师" },
+                { key: "character", label: animaTxt("角色"), icon: "👤", empty: "这张图没有角色" },
+                { key: "series", label: animaTxt("系列"), icon: "📺", empty: "这张图没有系列" }
             ];
             cats.forEach(function(cat) {
                 var title = document.createElement("div");
@@ -932,6 +932,7 @@ app.registerExtension({
             let _multiEnabled = false;
             let _queueEach = false;
             let _multiSelections = new Set();
+            let _eachQueued = new Set();
             let _multiMerge = { all: true, quality_meta: true, count: true, character: true, series: true, artist: true, general: true };
             let _tagFusionEnabled = false;
             let _fusionActiveSlot = 1;
@@ -1114,7 +1115,7 @@ app.registerExtension({
                     + ".danbooru-anima-browser .db-hover-badge{opacity:0;transition:opacity .15s ease;}"
                     + ".danbooru-anima-browser .db-img-card:hover .db-hover-badge{opacity:1;}"
                     + ".danbooru-anima-browser .db-sortbar > span,.danbooru-anima-browser .db-sortbar > button,.danbooru-anima-browser .db-fusionbar > span,.danbooru-anima-browser .db-fusionbar > button{transition:filter .15s ease,transform .15s ease,box-shadow .15s ease;}"
-                    + ".danbooru-anima-browser .db-sortbar > span:hover,.danbooru-anima-browser .db-sortbar > button:hover,.danbooru-anima-browser .db-fusionbar > span:hover,.danbooru-anima-browser .db-fusionbar > button:hover{filter:brightness(1.35);transform:translateY(-1px);}";
+                    + ".danbooru-anima-browser .db-sortbar > span:hover,.danbooru-anima-browser .db-sortbar > button:hover,.danbooru-anima-browser .db-fusionbar > span:hover,.danbooru-anima-browser .db-fusionbar > button:hover{filter:brightness(1.35);transform:translateY(-1px);}"+ ".danbooru-anima-browser .db-img-card.db-each-picked{box-shadow:inset 0 0 0 4px #fbbf24,0 0 0 2px #b45309,0 0 22px rgba(251,191,36,.95)!important;filter:none!important;}"+ ".danbooru-anima-browser .db-img-card.db-each-picked .db-sel-overlay{background:rgba(251,191,36,.40)!important;}"+ ".danbooru-anima-browser .db-each-flag{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:7;padding:3px 10px;border-radius:999px;background:#14532d;color:#ecfccb;font-size:12px;font-weight:800;line-height:1.35;box-shadow:0 0 0 2px #4ade80,0 4px 12px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;}";
 ;
                 document.head.appendChild(_st);
             })();
@@ -1217,7 +1218,7 @@ app.registerExtension({
                     // 首次开启语义搜索 → 检查引擎（加载中给视觉反馈，避免误以为坏了）
                     semBtn.textContent = "⏳";
                     semBtn.disabled = true;
-                    semBtn.title = "语义搜索加载中...";
+                    semBtn.title = animaTxt("语义搜索加载中...");
                     try {
                         const ready = await _ensureVecReady();
                         if (!ready) { semBtn.textContent = "🧠"; semBtn.title = animaTxt("语义搜索（E5-Small）"); return; } // 用户取消或失败，不开启
@@ -1327,17 +1328,17 @@ dialog.onmouseup = () => {
   if (nw !== _favSize.w || nh !== _favSize.h) { _favSize.w = nw; _favSize.h = nh; localStorage.setItem('db_fav_size', JSON.stringify(_favSize)); }
 };
                 const titleRow = $el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' } });
-                const title = $el('div', { textContent: '⭐ 收藏夹', style: { fontSize: '15px', fontWeight: 'bold', color: 'var(--anima-ink)' } });
+                const title = $el('div', { textContent: animaTxt("⭐ 收藏夹"), style: { fontSize: '15px', fontWeight: 'bold', color: 'var(--anima-ink)' } });
                 const closeBtn = $el('span', { textContent: '✕', style: { cursor: 'pointer', color: 'var(--anima-ink-strong)', fontSize: '14px', fontWeight: '700', padding: '2px 8px', borderRadius: '6px', border: '1px solid rgba(var(--anima-line-soft-rgb),.42)', background: 'rgba(var(--anima-input-rgb),.86)' }, onclick: () => overlay.remove() });
                 // 导出/导入收藏
                 const makeIoBtn = (txt, title, color, onClick) => {
                     const b = $el('button', { textContent: txt, title, style: { padding: '4px 10px', borderRadius: '4px', border: '1px solid ' + color, background: 'transparent', color, cursor: 'pointer', fontSize: '12px', marginRight: '6px' }, onclick: onClick });
                     return b;
                 };
-                const exportBtn = makeIoBtn('📤 导出', '导出收藏为 JSON 文件', 'var(--anima-ink-mid)', () => {
+                const exportBtn = makeIoBtn(animaTxt('📤 导出'), animaTxt('导出收藏为 JSON 文件'), 'var(--anima-ink-mid)', () => {
                     window.open('/danbooru_anima/favorites/export', '_blank');
                 });
-                const importBtn = makeIoBtn('📥 导入', '从 JSON 文件导入收藏', '#34d399', () => {
+                const importBtn = makeIoBtn(animaTxt('📥 导入'), animaTxt('从 JSON 文件导入收藏'), '#34d399', () => {
                     const inp = document.createElement('input');
                     inp.type = 'file';
                     inp.accept = '.json';
@@ -1350,11 +1351,11 @@ dialog.onmouseup = () => {
                             // 自定义弹窗
                             const mask = $el('div', { style: { position:'fixed', inset:0, background:'transparent', display:'flex', alignItems:'center', justifyContent:'center', zIndex:99999 } });
                             const box = $el('div', { style: { background:'linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)', borderRadius:'8px', padding:'24px', width:'380px', border:'1px solid rgba(var(--anima-line-soft-rgb),.42)', textAlign:'center' } });
-                            box.innerHTML = '<div style="font-size:16px;font-weight:bold;color:#e0e0e0;margin-bottom:12px;">📥 导入收藏</div>'
-                                + '<div style="font-size:13px;color:var(--anima-ink-soft);margin-bottom:16px;">选择导入方式：</div>'
+                            box.innerHTML = '<div style="font-size:16px;font-weight:bold;color:#e0e0e0;margin-bottom:12px;">' + animaTxt("📥 导入收藏") + '</div>'
+                                + '<div style="font-size:13px;color:var(--anima-ink-soft);margin-bottom:16px;">' + animaTxt("选择导入方式：") + '</div>'
                                 + '<div style="display:flex;gap:8px;justify-content:center;">'
-                                + '<button id="db-imp-merge" style="flex:1;padding:8px 0;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:13px;font-weight:bold;">不覆盖</button>'
-                                + '<button id="db-imp-over" style="flex:1;padding:8px 0;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;background:#2a1616;color:#f87171;cursor:pointer;font-size:13px;font-weight:bold;">覆盖（清空文件夹）</button>'
+                                + '<button id="db-imp-merge" style="flex:1;padding:8px 0;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:13px;font-weight:bold;">' + animaTxt("不覆盖") + '</button>'
+                                + '<button id="db-imp-over" style="flex:1;padding:8px 0;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;background:#2a1616;color:#f87171;cursor:pointer;font-size:13px;font-weight:bold;">' + animaTxt("覆盖（清空文件夹）") + '</button>'
                                 + '</div>';
                             const doImp = async (mode) => {
                                 mask.remove();
@@ -1397,7 +1398,7 @@ dialog.onmouseup = () => {
                     if (selWidget) selWidget.value = pl;
                     node.isChanged = true;
                     // 加载中占位
-                    gridContainer.innerHTML = '<div style="text-align:center;padding:40px;color:var(--anima-ink-soft);font-size:16px;grid-column:1/-1;">⏳ 正在加载收藏的图片...</div>';
+                    gridContainer.innerHTML = '<div style="text-align:center;padding:40px;color:var(--anima-ink-soft);font-size:16px;grid-column:1/-1;">' + animaTxt("⏳ 正在加载收藏的图片...") + '</div>';
                     // 直接调 post API 拿到图片数据，不走搜索栏
                     try {
                         const r = await fetch('/danbooru_anima/post/' + postId);
@@ -1733,12 +1734,12 @@ dialog.onmouseup = () => {
                     let html = '<div class="db-fav-filter-panel" style="display:block;margin:0 0 10px;padding:8px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:6px;background:rgba(var(--anima-well-rgb),.10);">';
                     html += '<div style="display:flex;flex-direction:column;gap:6px;">';
                     html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">';
-                    html += '<input class="db-fav-filter-q-series" value="' + _favEsc(_favFilterQSeries) + '" placeholder="搜系列…" style="flex:1;min-width:140px;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
+                    html += '<input class="db-fav-filter-q-series" value="' + _favEsc(_favFilterQSeries) + '" placeholder="' + animaTxt("搜系列…") + '" style="flex:1;min-width:140px;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
                     html += '<button type="button" class="db-fav-filter-toggle" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + animaTxt('收起') + '</button>';
-                    if (_favFilter) html += '<button type="button" class="db-fav-filter-clear" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">清除筛选</button>';
-                    if (!_favShowArtist && (!cached || (cached.artist && cached.artist.length))) html += '<button type="button" class="db-fav-filter-show-artist" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">显示画师</button>';
+                    if (_favFilter) html += '<button type="button" class="db-fav-filter-clear" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + animaTxt("清除筛选") + '</button>';
+                    if (!_favShowArtist && (!cached || (cached.artist && cached.artist.length))) html += '<button type="button" class="db-fav-filter-show-artist" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + animaTxt("显示画师") + '</button>';
                     html += '</div>';
-                    html += '<input class="db-fav-filter-q-char" value="' + _favEsc(_favFilterQChar) + '" placeholder="搜角色…" style="width:100%;box-sizing:border-box;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
+                    html += '<input class="db-fav-filter-q-char" value="' + _favEsc(_favFilterQChar) + '" placeholder="' + animaTxt("搜角色…") + '" style="width:100%;box-sizing:border-box;padding:4px 8px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;">';
                     html += '<div style="font-size:11px;color:var(--anima-mute-dim);">' + animaTxt('右键角色或系列可设备注') + '</div>';
                     html += '</div>';
                     html += '<div class="db-fav-filter-body" style="max-height:148px;overflow:auto;margin-top:6px;">';
@@ -1748,9 +1749,9 @@ dialog.onmouseup = () => {
                         html += _favChipRowHtml('series', '系列', ser);
                         html += _favChipRowHtml('character', _favCharacterTitle(), _favCharacterFacets(facets));
                         html += _favChipRowHtml('artist', '画师', art);
-                        if (!ser.length && !cha.length && !art.length) html += '<div class="db-fav-filter-empty" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">暂无系列/角色数据。请到设置里一键为旧收藏补全标签。</div>';
+                        if (!ser.length && !cha.length && !art.length) html += '<div class="db-fav-filter-empty" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">' + animaTxt("暂无系列/角色数据。请到设置里一键为旧收藏补全标签。") + '</div>';
                     } else {
-                        html += '<div class="db-fav-filter-loading" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">加载筛选…</div>';
+                        html += '<div class="db-fav-filter-loading" style="color:var(--anima-ink-soft);font-size:12px;margin-top:6px;">' + animaTxt("加载筛选…") + '</div>';
                     }
                     html += '</div></div>';
                     return html;
@@ -1886,7 +1887,7 @@ dialog.onmouseup = () => {
                         }
                     });
                     const _dlBtn = $el("span", {
-                        textContent: "⏬ 保存",
+                        textContent: animaTxt("⏬ 保存"),
                         style: { padding: "8px 18px", borderRadius: "6px", background: "linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi))", color: "#ffffff", cursor: "pointer", fontSize: "14px", fontWeight: "700", border: "1px solid rgba(var(--anima-line-soft-rgb),.42)" },
                         onclick: async () => {
                             const _targetUrl = _showingOrig ? largeUrl : _sUrl;
@@ -1921,13 +1922,13 @@ dialog.onmouseup = () => {
                     const imgThumb = thumb
                         ? '<div style="width:100%;aspect-ratio:16/9;overflow:hidden;background:rgba(var(--anima-well-rgb),.08);display:flex;align-items:center;justify-content:center;"><img src="/danbooru_anima/image_proxy?url=' + encodeURIComponent(thumb) + '" style="max-width:100%;max-height:100%;object-fit:contain;" loading="lazy"></div>'
                         : '<div style="width:100%;aspect-ratio:16/9;background:rgba(var(--anima-well-rgb),.08);display:flex;align-items:center;justify-content:center;color:rgba(var(--anima-ink-chip-rgb),.78);font-size:16px;">🖼</div>';
-                    const largeBtnHtml = largeUrl ? '<div class="db-img-large" data-postid="' + key + '" data-largeurl="' + largeUrl.replace(/"/g, '&quot;') + '" data-thumb="' + (thumb || '').replace(/"/g, '&quot;') + '" title="查看大图">🖼️ 大图</div>' : '';
+                    const largeBtnHtml = largeUrl ? '<div class="db-img-large" data-postid="' + key + '" data-largeurl="' + largeUrl.replace(/"/g, '&quot;') + '" data-thumb="' + (thumb || '').replace(/"/g, '&quot;') + '" title="' + animaTxt("查看大图") + '">' + animaTxt('🖼️ 大图') + '</div>' : '';
                     return '<div class="db-fav-img" draggable="true" data-postid="' + key + '" data-tags="' + tagsStr.replace(/"/g, '&quot;') + '" data-cat="images" style="position:relative;background:rgba(var(--anima-well-rgb),.16);border-radius:6px;overflow:hidden;border:2px solid ' + (isChk ? '#f87171' : 'rgba(255,255,255,.12)') + ';cursor:pointer;">'
                         + selOv + chkHtml + imgThumb
                         + '<div class="db-fav-hover-actions">'
-                        + '<div class="db-img-cls" data-postid="' + key + '" title="画师/角色/系列">🔍 分类</div>'
+                        + '<div class="db-img-cls" data-postid="' + key + '" title="' + animaTxt("画师/角色/系列") + '">' + animaTxt('🔍 分类') + '</div>'
                         + largeBtnHtml
-                        + '<button class="db-img-del" data-postid="' + key + '">🗑 删除</button>'
+                        + '<button class="db-img-del" data-postid="' + key + '">' + animaTxt('🗑 删除') + '</button>'
                         + '</div></div>';
                 };
                 const _getFolderKeys = (catKey) => {
@@ -2018,7 +2019,7 @@ dialog.onmouseup = () => {
                         host.appendChild(wrap);
                     };
                     if (total > 0 && fdata.uncategorized.length > 0) {
-                        const uc = $el('div', { textContent: '📂 未分类 (' + fdata.uncategorized.length + ')', style: subStyle(activeCategory === catKey && activeFolder === '__uncat'), onclick: (e) => { e.stopPropagation(); _openFolder(catKey, '__uncat'); } });
+                        const uc = $el('div', { textContent: animaTxt("📂 未分类 (") + fdata.uncategorized.length + ')', style: subStyle(activeCategory === catKey && activeFolder === '__uncat'), onclick: (e) => { e.stopPropagation(); _openFolder(catKey, '__uncat'); } });
                         uc.dataset.dropUncat = '1';
                         makeDropTarget(uc, '__tmp');
                         parentDiv.appendChild(uc);
@@ -2036,7 +2037,7 @@ dialog.onmouseup = () => {
                         _bindFavFolderSortable(orderWrap, catKey, false);
                     }
                     if (tmpItems > 0) {
-                        const tdiv = $el('div', { textContent: '📦 临时 (' + tmpItems + ')', style: { ...subStyle(activeCategory === catKey && activeFolder === '__tmp'), color: activeCategory === catKey && activeFolder === '__tmp' ? '#f87171' : 'var(--anima-accent-soft)' }, onclick: (e) => { e.stopPropagation(); _openFolder(catKey, '__tmp'); } });
+                        const tdiv = $el('div', { textContent: animaTxt("📦 临时 (") + tmpItems + ')', style: { ...subStyle(activeCategory === catKey && activeFolder === '__tmp'), color: activeCategory === catKey && activeFolder === '__tmp' ? '#f87171' : 'var(--anima-accent-soft)' }, onclick: (e) => { e.stopPropagation(); _openFolder(catKey, '__tmp'); } });
                         makeDropTarget(tdiv, '__tmp');
                         parentDiv.appendChild(tdiv);
                     }
@@ -2046,7 +2047,7 @@ dialog.onmouseup = () => {
                     mainTabBar.innerHTML = '';
                     const mains = [
                         { key: 'images', label: animaTxt("🖼 图片"), cnt: Object.keys(favs.images || {}).filter(k => k !== '_order').length },
-                        { key: 'tags', label: '🏷 标签', cnt: _tagCats.reduce((s, c) => s + Object.keys(favs[c.key] || {}).filter(k => k !== '_order').length, 0) },
+                        { key: 'tags', label: animaTxt("🏷 标签"), cnt: _tagCats.reduce((s, c) => s + Object.keys(favs[c.key] || {}).filter(k => k !== '_order').length, 0) },
                     ];
                     for (const { key, label, cnt } of mains) {
                         const tab = $el('div', {
@@ -2081,7 +2082,7 @@ dialog.onmouseup = () => {
                             oncontextmenu: (e) => {
                                 e.preventDefault(); e.stopPropagation();
                                 const inpRow = $el('div', { style: { display: 'flex', gap: '4px', padding: '3px 6px 3px 32px', alignItems: 'center' } });
-                                const inp = $el('input', { type: 'text', placeholder: '新文件夹名称', style: { flex: 1, minWidth: '0', padding: '4px 6px', borderRadius: '3px', border: '1px solid #f87171', background: 'linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)', color: '#e0e0e0', fontSize: '12px', outline: 'none' } });
+                                const inp = $el('input', { type: 'text', placeholder: animaTxt("新文件夹名称"), style: { flex: 1, minWidth: '0', padding: '4px 6px', borderRadius: '3px', border: '1px solid #f87171', background: 'linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)', color: '#e0e0e0', fontSize: '12px', outline: 'none' } });
                                 const okBtn = $el('button', { textContent: '✓', style: { padding: '3px 8px', flexShrink: '0', borderRadius: '3px', border: '1px solid rgba(var(--anima-line-soft-rgb),.42)', background: '#4caf50', color: '#fff', cursor: 'pointer', fontSize: '12px' }, onclick: () => { const name = inp.value.trim(); if (!name) return; fetch('/danbooru_anima/favorites/folder', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ action: 'create', category: 'images', name }) }).then(r => r.json()).then(d => { if (d.success) { _refreshPopupData(); } else alert('创建失败: ' + (d.error || '')); }); } });
                                 const cancelBtn = $el('button', { textContent: '✕', style: { padding: '3px 8px', flexShrink: '0', borderRadius: '3px', border: '1px solid rgba(var(--anima-line-soft-rgb),.42)', background: 'rgba(var(--anima-input-rgb),.86)', color: 'var(--anima-ink-strong)', cursor: 'pointer', fontSize: '12px' }, onclick: () => { inpRow.remove(); } });
                                 inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') okBtn.click(); if (ev.key === 'Escape') cancelBtn.click(); });
@@ -2127,8 +2128,8 @@ dialog.onmouseup = () => {
                         _favViewKeys = [];
                         _favPanelItems = items;
                         _favPanelKeys = [];
-                        const hint = activeFolder === '__uncat' ? '未分类' : (activeFolder || catKey);
-                        contentArea.innerHTML = '<div style="text-align:center;color:var(--anima-ink-soft);padding:30px;font-size:13px;">暂无内容（' + hint + '）</div>';
+                        const hint = activeFolder === '__uncat' ? animaTxt("未分类") : (activeFolder || catKey);
+                        contentArea.innerHTML = '<div style="text-align:center;color:var(--anima-ink-soft);padding:30px;font-size:13px;">' + animaTxt('暂无内容') + ' (' + hint + ')</div>';
                         return;
                     }
                     if (catKey === 'images') {
@@ -2141,19 +2142,19 @@ dialog.onmouseup = () => {
                         const selCnt = _selectedImgs.size;
                         let html = '<div class="db-fav-head" style="position:sticky;top:0;z-index:40;isolation:isolate;background:linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%);margin-bottom:10px;">'
                             + '<div class="db-mode-bar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 8px;border-bottom:1px solid var(--anima-line);">'
-                            + '<span style="color:#f87171;font-size:13px;font-weight:bold;">☑ 多选</span>'
+                            + '<span style="color:#f87171;font-size:13px;font-weight:bold;">' + animaTxt('☑ 多选') + '</span>'
                             + '<button type="button" class="db-fav-filter-toggle" style="flex-shrink:0;position:relative;z-index:2;padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (_favFilterOpen ? animaTxt('收起') : animaTxt('筛选 ▾')) + '</button>'
-                            + '<button class="db-img-sel-all" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (_favFilter ? '全选筛选' : '全选') + '</button>'
-                            + '<button class="db-img-sel-none" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">取消</button>'
+                            + '<button class="db-img-sel-all" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + (animaTxt(_favFilter ? '全选筛选' : '全选')) + '</button>'
+                            + '<button class="db-img-sel-none" style="padding:4px 10px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:rgba(var(--anima-input-rgb),.86);color:var(--anima-ink-strong);cursor:pointer;font-size:11px;">' + animaTxt("取消") + '</button>'
                             + '<select class="db-fav-sort" style="padding:3px 6px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-soft);font-size:11px;cursor:pointer;margin-left:4px;">'
-                            + '<option value="asc"' + (_favSort === 'asc' ? ' selected' : '') + '>⬆ 最早</option>'
-                            + '<option value="desc"' + (_favSort === 'desc' ? ' selected' : '') + '>⬇ 最新</option>'
+                            + '<option value="asc"' + (_favSort === 'asc' ? ' selected' : '') + '>' + animaTxt('⬆ 最早') + '</option>'
+                            + '<option value="desc"' + (_favSort === 'desc' ? ' selected' : '') + '>' + animaTxt('⬇ 最新') + '</option>'
                             + '</select>';
                         if (selCnt > 0) {
-                            html += '<button class="db-img-export" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:#f87171;color:#fff;cursor:pointer;font-size:13px;font-weight:bold;">📤 输出 (' + selCnt + ')</button>';
-                            html += '<button class="db-img-del-sel" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:#2a1616;color:#f87171;cursor:pointer;font-size:13px;font-weight:bold;">🗑 删除选中</button>';
+                            html += '<button class="db-img-export" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:#f87171;color:#fff;cursor:pointer;font-size:13px;font-weight:bold;">' + animaTxt('📤 输出') + ' (' + selCnt + ')</button>';
+                            html += '<button class="db-img-del-sel" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:#2a1616;color:#f87171;cursor:pointer;font-size:13px;font-weight:bold;">' + animaTxt("🗑 删除选中") + '</button>';
                         }
-                        html += '<button class="db-img-move-folder" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:13px;font-weight:bold;">📂 移动</button>';
+                        html += '<button class="db-img-move-folder" style="padding:6px 16px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:13px;font-weight:bold;">' + animaTxt("📂 移动") + '</button>';
                         html += '<span class="db-tool-item" style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--anima-ink-soft);">📂<input class="db-side-zoom" type="range" min="0.5" max="2" step="0.1" value="' + _favSideZoom + '" style="width:50px;cursor:pointer;"></span>';
                         html += '<span class="db-tool-item" style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--anima-ink-soft);">🖼<input id="db-zoom-slider" type="range" min="0.5" max="2" step="0.1" value="' + _favZoom + '" style="width:50px;cursor:pointer;"></span>';
                         html += '</div></div>';
@@ -2162,7 +2163,7 @@ dialog.onmouseup = () => {
                         _favViewKeys = viewKeys;
                         let totalPages = 1;
                         if (!viewKeys.length) {
-                            html += '<div style="text-align:center;color:var(--anima-ink-soft);padding:30px;font-size:13px;">无匹配项</div>';
+                            html += '<div style="text-align:center;color:var(--anima-ink-soft);padding:30px;font-size:13px;">' + animaTxt("无匹配项") + '</div>';
                             pagerBar.style.display = 'none';
                             pagerBar.innerHTML = '';
                         } else {
@@ -2178,10 +2179,10 @@ dialog.onmouseup = () => {
                             pagerBar.style.display = 'block';
                             pagerBar.innerHTML =
                                 '<div style="display:flex;justify-content:center;gap:10px;align-items:center;padding:6px 0;">'
-                                + '<button class="db-img-pg-prev" ' + (_imgPage <= 1 ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">◀ 上一页</button>'
-                                + '<span style="color:var(--anima-ink-soft);font-size:12px;display:flex;align-items:center;gap:4px;">第 <input class="db-fav-goto" type="number" min="1" max="' + totalPages + '" value="' + _imgPage + '" style="width:52px;padding:2px 4px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;"> / ' + totalPages + ' 页</span>'
-                                + '<button class="db-fav-goto-btn" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">跳转</button>'
-                                + '<button class="db-img-pg-next" ' + (_imgPage >= totalPages ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">下一页 ▶</button>'
+                                + '<button class="db-img-pg-prev" ' + (_imgPage <= 1 ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">' + animaTxt("◀ 上一页") + '</button>'
+                                + '<span style="color:var(--anima-ink-soft);font-size:12px;display:flex;align-items:center;gap:4px;">' + animaTxt("第") + ' <input class="db-fav-goto" type="number" min="1" max="' + totalPages + '" value="' + _imgPage + '" style="width:52px;padding:2px 4px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;"> / ' + totalPages + animaTxt(" 页") + '</span>'
+                                + '<button class="db-fav-goto-btn" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">' + animaTxt('跳转') + '</button>'
+                                + '<button class="db-img-pg-next" ' + (_imgPage >= totalPages ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">' + animaTxt('下一页 ▶') + '</button>'
                                 + '</div>';
                         } else {
                             pagerBar.style.display = 'none';
@@ -2238,9 +2239,9 @@ dialog.onmouseup = () => {
                         let html = '<div class="db-mode-bar" style="position:sticky;top:0;z-index:10;background:linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%);display:flex;gap:8px;align-items:center;margin-bottom:10px;padding:6px 0 8px;border-bottom:1px solid var(--anima-line);">'
                             + '<span style="color:var(--anima-ink-mid);font-size:13px;font-weight:bold;">🏷 ' + sortedKeys.length + '</span>'
                             + '<select class="db-tag-fav-sort" style="padding:3px 6px;border-radius:4px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-soft);font-size:11px;cursor:pointer;">'
-                            + '<option value="rate"' + (_tagFavSort === 'rate' ? ' selected' : '') + '>⭐ 星级</option>'
-                            + '<option value="desc"' + (_tagFavSort === 'desc' ? ' selected' : '') + '>⬇ 最新</option>'
-                            + '<option value="asc"' + (_tagFavSort === 'asc' ? ' selected' : '') + '>⬆ 最早</option>'
+                            + '<option value="rate"' + (_tagFavSort === 'rate' ? ' selected' : '') + '>' + animaTxt('⭐ 星级') + '</option>'
+                            + '<option value="desc"' + (_tagFavSort === 'desc' ? ' selected' : '') + '>' + animaTxt('⬇ 最新') + '</option>'
+                            + '<option value="asc"' + (_tagFavSort === 'asc' ? ' selected' : '') + '>' + animaTxt('⬆ 最早') + '</option>'
                             + '</select></div>'
                             + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">';
                         for (const tag of pagedKeys) {
@@ -2263,8 +2264,8 @@ dialog.onmouseup = () => {
                             html += '</div>';
                             html += '<div style="display:flex;gap:4px;padding:2px 6px 6px;">'
                                 + '<button class="db-fav-title" data-tag="' + tag + '" data-cat="' + catKey + '" style="background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:#fbbf24;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;padding:4px 6px;cursor:pointer;font-size:12px;">✏️</button>'
-                                + '<button class="db-fav-del" data-tag="' + tag + '" data-cat="' + catKey + '" style="flex:1;background:#2a1616;color:#f87171;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">🗑 删除</button>'
-                                + '<button class="db-fav-thumb" data-tag="' + tag + '" data-cat="' + catKey + '" style="flex:1;background:var(--anima-line);color:var(--anima-ink-mid);border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">🖼 换图</button>'
+                                + '<button class="db-fav-del" data-tag="' + tag + '" data-cat="' + catKey + '" style="flex:1;background:#2a1616;color:#f87171;border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">' + animaTxt("🗑 删除") + '</button>'
+                                + '<button class="db-fav-thumb" data-tag="' + tag + '" data-cat="' + catKey + '" style="flex:1;background:var(--anima-line);color:var(--anima-ink-mid);border:1px solid rgba(var(--anima-line-soft-rgb),.42);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:12px;">' + animaTxt("🖼 换图") + '</button>'
                                 + '</div></div>';
                         }
                         html += '</div>';
@@ -2272,10 +2273,10 @@ dialog.onmouseup = () => {
                             pagerBar.style.display = 'block';
                             pagerBar.innerHTML =
                                 '<div style="display:flex;justify-content:center;gap:10px;align-items:center;padding:6px 0;">'
-                                + '<button class="db-img-pg-prev" ' + (_tagPage <= 1 ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">◀ 上一页</button>'
-                                + '<span style="color:var(--anima-ink-soft);font-size:12px;display:flex;align-items:center;gap:4px;">第 <input class="db-fav-goto" type="number" min="1" max="' + totalPages + '" value="' + _tagPage + '" style="width:52px;padding:2px 4px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;"> / ' + totalPages + ' 页</span>'
-                                + '<button class="db-fav-goto-btn" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">跳转</button>'
-                                + '<button class="db-img-pg-next" ' + (_tagPage >= totalPages ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">下一页 ▶</button>'
+                                + '<button class="db-img-pg-prev" ' + (_tagPage <= 1 ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">' + animaTxt("◀ 上一页") + '</button>'
+                                + '<span style="color:var(--anima-ink-soft);font-size:12px;display:flex;align-items:center;gap:4px;">' + animaTxt("第") + ' <input class="db-fav-goto" type="number" min="1" max="' + totalPages + '" value="' + _tagPage + '" style="width:52px;padding:2px 4px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);font-size:12px;outline:none;"> / ' + totalPages + animaTxt(" 页") + '</span>'
+                                + '<button class="db-fav-goto-btn" style="padding:4px 10px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:var(--anima-line);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">' + animaTxt('跳转') + '</button>'
+                                + '<button class="db-img-pg-next" ' + (_tagPage >= totalPages ? 'disabled style="opacity:0.3"' : '') + ' style="padding:4px 12px;border-radius:3px;border:1px solid rgba(var(--anima-line-soft-rgb),.42);background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-ink-mid);cursor:pointer;font-size:12px;">' + animaTxt('下一页 ▶') + '</button>'
                                 + '</div>';
                         } else {
                             pagerBar.style.display = 'none';
@@ -2615,7 +2616,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                                     mini.appendChild(span);
                                 });
                             });
-                            if (!(artists || []).length && !(chars || []).length && !(series || []).length) mini.innerHTML = '<div style="color:var(--anima-ink-soft);font-size:11px;">暂无分类数据</div>';
+                            if (!(artists || []).length && !(chars || []).length && !(series || []).length) mini.innerHTML = '<div style="color:var(--anima-ink-soft);font-size:11px;">' + animaTxt("暂无分类数据") + '</div>';
                             document.body.appendChild(mini);
                             const closer = (ev) => { if (!mini.contains(ev.target)) { mini.remove(); document.removeEventListener("click", closer); } };
                             setTimeout(() => document.addEventListener("click", closer), 10);
@@ -2770,7 +2771,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                         // 在 contentArea 顶部插入输入框
                         const inputRow = $el('div', { style: { padding: '8px 0', display: 'flex', gap: '8px', alignItems: 'center' } });
                         const inp = $el('input', {
-                            type: 'text', value: oldTitle, placeholder: '自定义显示名（不修改搜索标签）',
+                            type: 'text', value: oldTitle, placeholder: animaTxt("自定义显示名（不修改搜索标签）"),
                             style: { flex: 1, padding: '8px 12px', borderRadius: '4px', border: '1px solid rgba(var(--anima-line-soft-rgb),.42)', background: 'linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)', color: '#e0e0e0', fontSize: '14px', outline: 'none' }
                         });
                         const okBtn = $el('button', {
@@ -2828,25 +2829,25 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                         const box = $el('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', background: 'linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)', borderRadius: '8px', maxWidth: '640px', overflow: 'hidden' } });
                         const ratingBar = $el('div', { style: { display: 'flex', gap: '4px', padding: '8px 12px', borderBottom: '1px solid #4a4a55' } });
                         const ratings = [
-                            {v: [], l: "🔘 全部"},
+                            {v: [], l: animaTxt("🔘 全部")},
                             {v: ["general"], l: animaTxt("🟢 普通")},
                             {v: ["general","sensitive"], l: animaTxt("🟡 敏感")},
-                            {v: ["general","sensitive","questionable"], l: "🟠 擦边"},
-                            {v: ["general","sensitive","questionable","explicit"], l: "🔴 深度"},
+                            {v: ["general","sensitive","questionable"], l: animaTxt("🟠 擦边")},
+                            {v: ["general","sensitive","questionable","explicit"], l: animaTxt("🔴 深度")},
                         ];
                         ratings.forEach(function(rt) {
                             var btn = $el('span', { textContent: rt.l, style: { padding: '3px 8px', borderRadius: '4px', fontSize: '11px', cursor: 'pointer', background: rt.v.join(',') === _rating.join(',') ? 'var(--anima-line)' : 'transparent', color: rt.v.join(',') === _rating.join(',') ? 'var(--anima-ink-mid)' : 'var(--anima-ink-soft)' }, onclick: function() {
                                 _rating = rt.v;
                                 ratingBar.querySelectorAll('span').forEach(function(b){b.style.background='transparent';b.style.color='var(--anima-ink-soft)';});
                                 btn.style.background='var(--anima-line)';btn.style.color='var(--anima-ink-mid)';
-                                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--anima-ink-soft);padding:30px;">加载中...</div>';
+                                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--anima-ink-soft);padding:30px;">' + animaTxt("加载中...") + '</div>';
                                 doSearch(tag);
                             }});
                             ratingBar.appendChild(btn);
                         });
                         box.appendChild(ratingBar);
                         const grid = $el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: '6px', padding: '16px', maxHeight: '500px', overflow: 'auto' } });
-                        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--anima-ink-soft);padding:30px;">加载中...</div>';
+                        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--anima-ink-soft);padding:30px;">' + animaTxt("加载中...") + '</div>';
                         box.appendChild(grid);
                         picker.appendChild(box); if (typeof window.applyAnimaPopupSkin === "function") window.applyAnimaPopupSkin(box);
                         picker.onclick = (ev) => { if (ev.target === picker) picker.remove(); };
@@ -2878,7 +2879,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                                     grid.appendChild(img);
                                 }
                             }
-                        } catch(e) { grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#f87171;padding:30px;">加载失败</div>'; }
+                        } catch(e) { grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#f87171;padding:30px;">' + animaTxt("加载失败") + '</div>'; }
                         return;
                     }
                     doSearch(tag);
@@ -2911,7 +2912,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 saveRatingState();
             };
             ratingBar.appendChild(allCb);
-            ratingBar.appendChild($el("span", { textContent: "所有", style: { color: "#c9c9d1", cursor: "pointer" },
+            ratingBar.appendChild($el("span", { textContent: animaTxt("所有"), style: { color: "#c9c9d1", cursor: "pointer" },
                 onclick: () => { allCb.checked = !allCb.checked; allCb.onchange(); } }));
             const ratingCbs = [];
             for (const val of ["general", "sensitive", "questionable", "explicit"]) {
@@ -2928,7 +2929,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 ratingBar.appendChild(cb);
                 const lbl = RATING_MAP[val];
                 const clr = { "general": "#4caf50", "sensitive": "#6ee7b7", "questionable": "#fbbf24", "explicit": "#f87171" }[val];
-                ratingBar.appendChild($el("span", { textContent: lbl, style: { color: clr, cursor: "pointer" },
+                ratingBar.appendChild($el("span", { textContent: animaTxt(lbl), style: { color: clr, cursor: "pointer" },
                     onclick: () => { cb.checked = !cb.checked; cb.onchange(); } }));
             }
 
@@ -2949,7 +2950,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 const p = $el("p", { textContent: msg, style: { color:"var(--anima-mute)",fontSize:"13px",lineHeight:1.8,whiteSpace:"pre-wrap",marginBottom:"16px" } });
                 const btnRow = $el("div", { style: { display:"flex",gap:"10px",justifyContent:"center" } });
                 const noBtn = $el("button", { textContent:animaTxt("取消"), style: { padding:"8px 20px",borderRadius:"6px",border:"1px solid var(--anima-accent)",background:"transparent",color:"var(--anima-mute)",cursor:"pointer",fontSize:"13px" }, onclick: () => { mask.remove(); resolve(false); } });
-                const yesBtn = $el("button", { textContent:"开始初始化", style: { padding:"8px 20px",borderRadius:"6px",border:"none",background:"linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi))",color:"#ffffff",cursor:"pointer",fontSize:"13px",fontWeight:"bold" }, onclick: () => { mask.remove(); resolve(true); } });
+                const yesBtn = $el("button", { textContent:animaTxt("开始初始化"), style: { padding:"8px 20px",borderRadius:"6px",border:"none",background:"linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi))",color:"#ffffff",cursor:"pointer",fontSize:"13px",fontWeight:"bold" }, onclick: () => { mask.remove(); resolve(true); } });
                 btnRow.append(noBtn, yesBtn); box.append(p, btnRow); if (typeof window.applyAnimaPopupSkin === "function") window.applyAnimaPopupSkin(box); mask.appendChild(box); document.body.appendChild(mask);
             });
 
@@ -2999,7 +3000,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             const showAc = (items, loading, tokenQ) => {
                 acList.innerHTML = "";
                 if (loading) {
-                    acList.innerHTML = '<div style="padding:8px;text-align:center;color:var(--anima-mute);font-size:16px;">⏳ 搜索中...</div>';
+                    acList.innerHTML = '<div style="padding:8px;text-align:center;color:var(--anima-mute);font-size:16px;">' + animaTxt("⏳ 搜索中...") + '</div>';
                     acList.style.display = "block"; return;
                 }
                 if (!items?.length) { acList.style.display = "none"; return; }
@@ -3159,7 +3160,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 const result = await _toggleFav(tag, cat, thumbUrl, cn);
                 star.textContent = result === 'added' ? '★' : '☆';
                 star.style.color = result === 'added' ? '#fbbf24' : 'var(--anima-mute)';
-                star.title = result === 'added' ? '取消收藏' : '收藏';
+                star.title = result === 'added' ? animaTxt("取消收藏") : animaTxt('收藏');
             };
 
 // ── 排序栏 ──
@@ -3225,7 +3226,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             sortBar.style.display = "flex";
             sortBar.style.flexWrap = "wrap";
             // 按钮状态稍后由节点初始化时设置
-            const refreshBtn = $el("button", { textContent: "🔄", title: "强制刷新（绕过缓存，加载最新图片）", style: { padding: "5px 14px", borderRadius: "10px", border: "1px solid rgba(var(--anima-accent-rgb),0.4)", background: "transparent", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "15px" }, onclick: async () => { _endReached = false; clearTimeout(_searchTimer); searchInput.value = ""; _currentForceTags = null; refreshBtn.textContent = "⟳"; refreshBtn.style.pointerEvents = "none"; try { await doSearch(1, null, false, true); } catch(e) {} refreshBtn.textContent = "🔄"; refreshBtn.style.pointerEvents = ""; _showRefreshToast(); } });
+            const refreshBtn = $el("button", { textContent: "🔄", title: animaTxt("强制刷新（绕过缓存，加载最新图片）"), style: { padding: "5px 14px", borderRadius: "10px", border: "1px solid rgba(var(--anima-accent-rgb),0.4)", background: "transparent", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "15px" }, onclick: async () => { _endReached = false; clearTimeout(_searchTimer); searchInput.value = ""; _currentForceTags = null; refreshBtn.textContent = "⟳"; refreshBtn.style.pointerEvents = "none"; try { await doSearch(1, null, false, true); } catch(e) {} refreshBtn.textContent = "🔄"; refreshBtn.style.pointerEvents = ""; _showRefreshToast(); } });
             // 刷新完成提示
             let _refreshToastTimer = null;
             const _showRefreshToast = () => {
@@ -3296,8 +3297,8 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             const _setPageStatus = (page) => {
                 const p = String(page || currentPage || 1);
                 pageStatus.textContent = _totalPages
-                    ? (animaTxt("第") + p + " / " + _totalPages + animaTxt("页"))
-                    : (animaTxt("第") + p + animaTxt("页"));
+                    ? ((typeof animaIsZh === "function" && animaIsZh()) ? ("第 " + p + " / " + _totalPages + " 页") : ("Page " + p + " / " + _totalPages))
+                    : ((typeof animaIsZh === "function" && animaIsZh()) ? ("第 " + p + " 页") : ("Page " + p));
             };
             // ── 页码指示器（地藏画廊同款）：滚动时找视口内第一张可见卡片，显示其所属页 ──
             let _pageScrollTimer = null;
@@ -3431,10 +3432,10 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
 
             // ── 分序号按钮栏 ──
             const fusionBar = $el("div", { className: "db-fusionbar", style: { display: "none", padding: "8px 12px", borderBottom: "1px solid var(--anima-line)", flexShrink: 0, alignItems: "center", gap: "10px", flexWrap: "wrap" } });
-            const fusionHdr = $el("span", { textContent: "分序号", style: { color: "#f87171", fontSize: "14px", fontWeight: "bold", marginRight: "4px" } });
+            const fusionHdr = $el("span", { textContent: animaTxt("分序号"), style: { color: "#f87171", fontSize: "14px", fontWeight: "bold", marginRight: "4px" } });
             fusionBar.appendChild(fusionHdr);
             const fusionBtns = {};
-            const slotInfo = { 1: { label: "质量·计数·通用", color: "#6ee7b7" }, 2: { label: "角色·系列", color: "#f87171" }, 3: { label: animaTxt("画师"), color: "var(--anima-accent-sky)" } };
+            const slotInfo = { 1: { label: animaTxt("质量·计数·通用"), color: "#6ee7b7" }, 2: { label: animaTxt("角色·系列"), color: "#f87171" }, 3: { label: animaTxt("画师"), color: "var(--anima-accent-sky)" } };
             function mkSlotBtn(n) {
                 const b = $el("button", {
                     textContent: n + " " + slotInfo[n].label,
@@ -3457,7 +3458,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 if (_syncBtn) _syncBtn.style.background = _sync12 ? "var(--anima-accent-soft)" : "transparent";
             }
             const b1 = mkSlotBtn(1); fusionBtns[1] = b1; fusionBar.appendChild(b1);
-            const _syncBtn = $el("button", { textContent: "🔗", title: "2号同步1号", style: { padding: "8px 10px", borderRadius: "6px", border: "2px solid var(--anima-accent-soft)", cursor: "pointer", fontSize: "14px", background: "transparent", color: "var(--anima-accent-soft)" } });
+            const _syncBtn = $el("button", { textContent: "🔗", title: animaTxt("2号同步1号"), style: { padding: "8px 10px", borderRadius: "6px", border: "2px solid var(--anima-accent-soft)", cursor: "pointer", fontSize: "14px", background: "transparent", color: "var(--anima-accent-soft)" } });
             _syncBtn.onclick = () => {
                 _sync12 = !_sync12;
                 if (_sync12) {
@@ -3515,8 +3516,8 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             const b2 = mkSlotBtn(2); fusionBtns[2] = b2; fusionBar.appendChild(b2);
             const b3 = mkSlotBtn(3); fusionBtns[3] = b3; fusionBar.appendChild(b3);
             // 各序号计数
-            const fusionClearBtn = $el("button", { textContent: "✕ 清空当前", style: { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--anima-accent)", background: "transparent", color: "var(--anima-mute)", cursor: "pointer", fontSize: "13px", marginLeft: "8px" } });
-            const fusionClearAllBtn = $el("button", { textContent: "✕✕ 清空全部", style: { padding: "8px 14px", borderRadius: "6px", border: "1px solid #f87171", background: "transparent", color: "#f87171", cursor: "pointer", fontSize: "13px" } });
+            const fusionClearBtn = $el("button", { textContent: animaTxt("✕ 清空当前"), style: { padding: "8px 14px", borderRadius: "6px", border: "1px solid var(--anima-accent)", background: "transparent", color: "var(--anima-mute)", cursor: "pointer", fontSize: "13px", marginLeft: "8px" } });
+            const fusionClearAllBtn = $el("button", { textContent: animaTxt("✕✕ 清空全部"), style: { padding: "8px 14px", borderRadius: "6px", border: "1px solid #f87171", background: "transparent", color: "#f87171", cursor: "pointer", fontSize: "13px" } });
             fusionClearAllBtn.onclick = () => {
                 for (const n of [1, 2, 3]) _fusionSlots[n].clear();
                 gridContainer.querySelectorAll(".db-fusion-badge").forEach(b => b.remove());
@@ -3755,7 +3756,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             nextBtn.onmouseenter = () => { nextBtn.style.color = "#e0e0e0"; nextBtn.style.background = "rgba(255,255,255,0.06)"; };
             nextBtn.onmouseleave = () => { nextBtn.style.color = "var(--anima-mute)"; nextBtn.style.background = "transparent"; };
             // 把翻页按钮移入顶部工具条 + 页码跳转
-            const jumpInput = $el("input", { type: "number", min: 1, placeholder: "页码", style: { width: "52px", padding: "5px 6px", borderRadius: "4px", border: "1px solid var(--anima-line)", background: "linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)", color: "#e0e0e0", fontSize: "12px", outline: "none" } });
+            const jumpInput = $el("input", { type: "number", min: 1, placeholder: animaTxt("页码"), style: { width: "52px", padding: "5px 6px", borderRadius: "4px", border: "1px solid var(--anima-line)", background: "linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)", color: "#e0e0e0", fontSize: "12px", outline: "none" } });
             const jumpBtn = $el("button", { textContent: animaTxt("跳页"), style: { padding: "5px 10px", borderRadius: "4px", border: "1px solid rgba(var(--anima-accent-rgb),0.4)", background: "transparent", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "12px" } });
             const lastBtn = $el("button", { textContent: animaTxt("尾页"), title: animaTxt("跳到最后一页"), style: { padding: "5px 10px", borderRadius: "4px", border: "1px solid rgba(var(--anima-accent-rgb),0.4)", background: "transparent", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "12px" } });
             jumpInput.onkeydown = (e) => { if (e.key === "Enter") jumpBtn.onclick(); };
@@ -3764,22 +3765,22 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             let blacklistCurrent = "";
             let _excludeImgTags = localStorage.getItem("db_exclude_img_tags") || "";
             const settingsBtn = $el("button", {
-                textContent: "⚙️", title: "过滤设置",
+                textContent: "⚙️", title: animaTxt("过滤设置"),
                 style: { padding: "5px 10px", borderRadius: "4px", border: "none", background: "linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)", color: "var(--anima-mute)", cursor: "pointer", fontSize: "16px", lineHeight: "1.2" }
             });
             let _origResCheck = null;
             settingsBtn.onclick = () => {
                 const overlay = $el("div", { style: { position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999 } });
                 const dialog = $el("div", { style: { background: "linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)", borderRadius: "8px", padding: "28px", minWidth: "640px", maxWidth: "700px", border: "1px solid var(--anima-line)", boxShadow: "0 4px 20px rgba(0,0,0,0.5)" } });
-                const title = $el("div", { textContent: "⚙️ 设置", style: { fontSize: "16px", fontWeight: "bold", color: "#e0e0e0", marginBottom: "14px" } });
+                const title = $el("div", { textContent: animaTxt("⚙️ 设置"), style: { fontSize: "16px", fontWeight: "bold", color: "#e0e0e0", marginBottom: "14px" } });
 
                 // 过滤标签
-                const blLabel = $el("div", { textContent: "输出过滤标签", style: { fontSize: "12px", color: "var(--anima-mute)", marginBottom: "4px" } });
-                const desc = $el("div", { textContent: "逗号/空格分隔，输出的 tag 中不会含这些标签，图片正常显示。", style: { fontSize: "11px", color: "var(--anima-accent)", marginBottom: "6px" } });
+                const blLabel = $el("div", { textContent: animaTxt("输出过滤标签"), style: { fontSize: "12px", color: "var(--anima-mute)", marginBottom: "4px" } });
+                const desc = $el("div", { textContent: animaTxt("逗号/空格分隔，输出的 tag 中不会含这些标签，图片正常显示。"), style: { fontSize: "11px", color: "var(--anima-accent)", marginBottom: "6px" } });
                 const ta = $el("textarea", { style: { width: "100%", height: "80px", padding: "8px", borderRadius: "4px", border: "1px solid var(--anima-line)", background: "linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%)", color: "#e0e0e0", fontSize: "13px", resize: "vertical", boxSizing: "border-box" } });
                 // ── 黑名单模糊搜索辅助（文本框下方） ──
                 const blInput = $el("input", {
-                    type: "text", placeholder: "🔍 搜标签添加到过滤名单（中/英都行）",
+                    type: "text", placeholder: animaTxt("🔍 搜标签添加到过滤名单（中/英都行）"),
                     style: { width: "100%", padding: "8px 10px", marginTop: "6px", borderRadius: "4px", border: "1px solid var(--anima-line)", background: "linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)", color: "#e0e0e0", fontSize: "13px", boxSizing: "border-box", outline: "none" }
                 });
                 const blList = $el("div", { style: { display: "none", position: "relative", maxHeight: "150px", overflow: "auto", background: "linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)", border: "1px solid var(--anima-line)", borderRadius: "4px", marginTop: "2px" } });
@@ -3820,7 +3821,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 // 原图输出开关
                 const orRow = $el("div", { style: { display: "flex", alignItems: "center", gap: "8px", marginTop: "12px", padding: "8px 0", borderTop: "1px solid var(--anima-line)" } });
                 const orCheck = $el("input", { type: "checkbox", style: { width: "16px", height: "16px", cursor: "pointer", accentColor: "var(--anima-accent-soft)" } });
-                const orLabel = $el("label", { textContent: "原图输出（关闭则使用 sample 尺寸，加载更快）", style: { fontSize: "13px", color: "#e0e0e0", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" } });
+                const orLabel = $el("label", { textContent: animaTxt("原图输出（关闭则使用 sample 尺寸，加载更快）"), style: { fontSize: "13px", color: "#e0e0e0", cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" } });
                 orLabel.prepend(orCheck);
                 orRow.appendChild(orLabel);
                 _origResCheck = orCheck;
@@ -3915,7 +3916,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                         }
                     } catch {}
                 };
-                const buildTableBtn = $el("button", { textContent: "📊 生成完整分类表", title: "从 D 站 API 拉取全部 tag group，补充 tag_groups.json", style: { padding: "5px 10px", borderRadius: "4px", border: "1px solid #34d399", background: "linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)", color: "#34d399", cursor: "pointer", fontSize: "12px", marginRight: "4px" } });
+                const buildTableBtn = $el("button", { textContent: animaTxt("📊 生成完整分类表"), title: animaTxt("从 D 站 API 拉取全部 tag group，补充 tag_groups.json"), style: { padding: "5px 10px", borderRadius: "4px", border: "1px solid #34d399", background: "linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)", color: "#34d399", cursor: "pointer", fontSize: "12px", marginRight: "4px" } });
                 buildTableBtn.onclick = async () => {
                     buildTableBtn.textContent = animaTxt("⏳ 启动中...");
                     buildTableBtn.disabled = true;
@@ -3962,17 +3963,17 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 const rhSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="white"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="white" stroke-width="2"/><text x="12" y="17" font-size="14" text-anchor="middle" fill="white" font-weight="bold" font-family="sans-serif">RH</text></svg>`;
 
                 const biliBtn = btnBase("#fb7299", "B站", biliSvg);
-                biliBtn.href = "https://space.bilibili.com/169318349"; biliBtn.title = "作者B站主页";
+                biliBtn.href = "https://space.bilibili.com/169318349"; biliBtn.title = animaTxt("作者B站主页");
 
                 const ytBtn = btnBase("#ff0000", "YouTube", ytSvg);
-                ytBtn.href = "https://www.youtube.com/@Zove-try"; ytBtn.title = "作者YouTube主页";
+                ytBtn.href = "https://www.youtube.com/@Zove-try"; ytBtn.title = animaTxt("作者YouTube主页");
 
                 const caiBtn = btnBase("#0abf53", "CivitAI", caiSvg);
-                caiBtn.href = "https://civitai.com/user/Zovetry"; caiBtn.title = "作者CivitAI主页";
+                caiBtn.href = "https://civitai.com/user/Zovetry"; caiBtn.title = animaTxt("作者CivitAI主页");
 
                 // ── RunningHub 合并按钮：点击弹出选 .ai 还是 .cn ──
                 const rhBtn = btnBase("var(--anima-accent)", "RH", rhSvg);
-                rhBtn.title = "选择RunningHub站点";
+                rhBtn.title = animaTxt("选择RunningHub站点");
                 const rhDropdown = $el("div", {
                     style: { position: "absolute", top: "100%", left: "0", zIndex: 10000,
                              background: "linear-gradient(165deg,var(--anima-well-lo) 0%,var(--anima-bg-deep) 72%)", border: "1px solid var(--anima-line)", borderRadius: "4px",
@@ -4026,8 +4027,77 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     cd.style.border = "2px solid transparent";
                     cd.style.borderColor = "transparent";
                     cd.style.boxShadow = "none";
+                    cd.classList.remove("db-each-picked");
                 });
             };
+            function _dbEachPicked(postId) {
+                if (!_queueEach) return false;
+                if (_multiSelections.has(postId)) return true;
+                var num = Number(postId);
+                if (!isNaN(num) && _multiSelections.has(num)) return true;
+                return _multiSelections.has(String(postId));
+            }
+            function _syncDbEachCard(card, postId) {
+                if (!card) return;
+                var picked = _dbEachPicked(postId);
+                var queued = _eachQueued.has(String(postId));
+                card.classList.toggle("db-each-picked", picked);
+                var flag = card.querySelector(":scope > .db-each-flag");
+                if (queued) {
+                    if (!flag) {
+                        flag = $el("span", { className: "db-each-flag", textContent: animaTxt("已入队") });
+                        card.appendChild(flag);
+                    } else {
+                        flag.textContent = animaTxt("已入队");
+                    }
+                } else if (flag) {
+                    flag.remove();
+                }
+                if (!_queueEach) return;
+                var cb = card.querySelector(".db-multi-cb");
+                if (picked) {
+                    card.style.border = "3px solid #fbbf24";
+                    var ov = card.querySelector(".db-sel-overlay");
+                    if (ov) {
+                        ov.style.display = "block";
+                        ov.style.background = "rgba(251,191,36,0.40)";
+                    }
+                    if (cb) {
+                        cb.textContent = "☑";
+                        cb.style.color = "#1c1404";
+                        cb.style.background = "#fbbf24";
+                        cb.style.fontSize = "18px";
+                    }
+                } else {
+                    if (!card.querySelector(".db-fusion-badge")) card.style.border = "2px solid transparent";
+                    if (cb) {
+                        cb.textContent = "☐";
+                        cb.style.color = "#f8fafc";
+                        cb.style.background = "rgba(0,0,0,0.82)";
+                        cb.style.fontSize = "16px";
+                    }
+                }
+            }
+            function _consumeEachQueued(ids) {
+                for (var i = 0; i < ids.length; i++) {
+                    var id = ids[i];
+                    if (id == null || id === "") continue;
+                    _eachQueued.add(String(id));
+                    _multiSelections.delete(id);
+                    var num = Number(id);
+                    if (!isNaN(num)) _multiSelections.delete(num);
+                    _multiSelections.delete(String(id));
+                }
+                if (selWidget) selWidget.value = "{}";
+                node.isChanged = true;
+                if (infoBar) infoBar.style.display = "none";
+                if (pageInfo) pageInfo.textContent = animaTxt("就绪");
+                gridContainer.querySelectorAll(".db-img-card").forEach(function (card) {
+                    var ov = card.querySelector(".db-sel-overlay");
+                    if (ov) ov.style.display = "none";
+                    _syncDbEachCard(card, card._postId);
+                });
+            }
             let _currentForceTags = null;
             node.__dbSearch = (q) => { try { searchInput.value = q; _currentForceTags = null; doSearch(1); } catch(e){} };
                 const doSearch = async (page = 1, forceTags = null, append = false, force = false, tail = false) => {
@@ -4035,6 +4105,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 if (!append) { doSearch._scoreRetry = 0; doSearch._scoreRetrying = false; }
                 isLoading = true;
                 if (_multiEnabled && !(_queueEach && append)) clearMultiSel();
+                if (!append) _eachQueued.clear();
                 if (!append) { _dumpLeft = null; _lastBeforeId = null; _lastBeforeScore = null; _seenIds = new Set(); _onTail = !!tail; }
                 if (forceTags !== null) _currentForceTags = forceTags;
                 else if (!page || page === 1) {
@@ -4044,7 +4115,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 // 排序栏始终可见（含多选/融合切换按钮）
                 sortBar.style.display = "flex";
                 const ratingStr = _ratAll.checked ? "" : [..._activeRatings].join(",");
-                if (!append) gridContainer.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;padding:60px 0;color:#e0e0e0;font-size:18px;">⏳ 搜索中...</div>';
+                if (!append) gridContainer.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;padding:60px 0;color:#e0e0e0;font-size:18px;">' + animaTxt("⏳ 搜索中...") + '</div>';
                 else if (!document.getElementById("db-loading")) {
                     const _ld = document.createElement("div");
                     _ld.id = "db-loading";
@@ -4214,7 +4285,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     const isFav = _favCache?.[favCat]?.[tag];
                     const star = $el("span", {
                         textContent: isFav ? "★" : "☆",
-                        title: isFav ? "取消收藏" : "收藏",
+                        title: isFav ? animaTxt("取消收藏") : animaTxt("收藏"),
                         style: { cursor: "pointer", fontSize: "14px", marginLeft: "4px", color: isFav ? "#fbbf24" : "var(--anima-accent)" },
                         onclick: async (ev) => {
                             ev.stopPropagation();
@@ -4222,7 +4293,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                             const cn = tagTranslations[tag] || _globalTagTranslations[tag] || "";
                             const result = await _toggleFav(tag, favCat, _lastThumbUrl || "", cn);
                             star.textContent = result === "added" ? "★" : "☆";
-                            star.title = result === "added" ? "取消收藏" : "收藏";
+                            star.title = result === "added" ? animaTxt("取消收藏") : animaTxt("收藏");
                             star.style.color = result === "added" ? "#fbbf24" : "var(--anima-accent)";
                         }
                     });
@@ -4256,9 +4327,9 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 });
 
                 const cats = [
-                    { key: "character", label: "搜角色", icon: "👤", color: "#f48fb1" },
-                    { key: "series",    label: "搜系列", icon: "📺", color: "#ce93d8" },
-                    { key: "artist",    label: "搜画师", icon: "🎨", color: "#81d4fa" },
+                    { key: "character", label: animaTxt("搜角色"), icon: "👤", color: "#f48fb1" },
+                    { key: "series",    label: animaTxt("搜系列"), icon: "📺", color: "#ce93d8" },
+                    { key: "artist",    label: animaTxt("搜画师"), icon: "🎨", color: "#81d4fa" },
                 ];
                 for (const { key, label, icon, color } of cats) {
                     const tags = (cdata[key] || []).slice(0, 8);
@@ -4321,7 +4392,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 if (!posts || posts.length === 0) {
                     // 空数据时显示"加载中"（初始空白期/恢复期）；真正的"没有结果"由 doSearch 完成时显示
                     if (!append && !gridContainer.querySelector(".db-img-card")) {
-                        gridContainer.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;padding:60px 0;color:var(--anima-mute);font-size:16px;">⏳ 正在加载...</div>';
+                        gridContainer.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;padding:60px 0;color:var(--anima-mute);font-size:16px;">' + animaTxt("⏳ 正在加载...") + '</div>';
                     }
                     return;
                 }
@@ -4397,7 +4468,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     const tagBtn = $el("span", {
                         className: "db-act",
                         textContent: "📋",
-                        title: "查看图片信息"
+                        title: animaTxt("查看图片信息")
                     });
                     tagBtn.onclick = (e) => {
                         e.stopPropagation();
@@ -4424,7 +4495,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     const clsBtn = $el("span", {
                         className: "db-act",
                         textContent: "🔍",
-                        title: "搜角色/系列/画师"
+                        title: animaTxt("搜角色/系列/画师")
                     });
                     clsBtn.onclick = (e) => {
                         e.stopPropagation();
@@ -4550,10 +4621,11 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     }
                     // 如果图片已在多选列表，应用选中样式
                     if (_isMultiSel) {
-                        card.style.border = "2px solid var(--anima-accent-soft)";
-                        const ov = $el("div", { className: "db-sel-overlay", style: { position: "absolute", inset: 0, background: "rgba(var(--anima-accent-rgb),0.12)", pointerEvents: "none", borderRadius: "3px" } });
+                        card.style.border = _queueEach ? "3px solid #fbbf24" : "2px solid var(--anima-accent-soft)";
+                        const ov = $el("div", { className: "db-sel-overlay", style: { position: "absolute", inset: 0, background: _queueEach ? "rgba(251,191,36,0.40)" : "rgba(var(--anima-accent-rgb),0.12)", pointerEvents: "none", borderRadius: "3px" } });
                         card.appendChild(ov);
                     }
+                    _syncDbEachCard(card, post.id);
                     card.onclick = () => selectPost(post, card);
                     card.addEventListener("contextmenu", (ev) => {
                         ev.preventDefault();
@@ -4640,7 +4712,13 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     one.image_connected = connected;
                     out.push(JSON.stringify(one));
                 }
-                return out.length >= 2 ? out : null;
+                if (out.length < 2) return null;
+                var queuedIds = [];
+                for (var qi = 0; qi < out.length; qi++) {
+                    try { queuedIds.push(JSON.parse(out[qi]).post_id); } catch (eQ) {}
+                }
+                _consumeEachQueued(queuedIds);
+                return out;
             };
 
             // ──── 选中帖子（点击瞬间写 widget，不等 API） ────
@@ -4742,12 +4820,14 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                             _multiSelections.clear();
                             if (selWidget) selWidget.value = "{}";
                             node.isChanged = true;
-                            document.querySelectorAll(".db-multi-cb").forEach(cb => { cb.textContent = "☐"; });
+                            document.querySelectorAll(".db-multi-cb").forEach(cb => { cb.textContent = "☐"; cb.style.background = "rgba(0,0,0,0.82)"; cb.style.color = "#f8fafc"; });
                             document.querySelectorAll(".db-sel-overlay").forEach(o => o.style.display = "none");
+                            document.querySelectorAll(".db-img-card").forEach(cd => cd.classList.remove("db-each-picked"));
                             infoBar.style.display = "none";
                             pageInfo.textContent = animaTxt("就绪");
                         };
                     } else { infoBar.style.display = "none"; }
+                    _syncDbEachCard(card, post.id);
                     return;
                 }
 
@@ -4815,12 +4895,12 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
             const ll = (key) => animaTxt(_Lzh[key] || key);
             const _catKeyForFav = { character: 'characters', artist: 'artists', series: 'series' };
             const _SearchBtn = (tag) => {
-                return '<span class="db-tag-srch" data-tag="' + tag + '" style="cursor:pointer;font-size:15px;margin-left:3px;color:var(--anima-accent-soft);text-shadow:0 0 4px rgba(0,0,0,0.5);" title="搜索此标签">🔍</span>';
+                return '<span class="db-tag-srch" data-tag="' + tag + '" style="cursor:pointer;font-size:15px;margin-left:3px;color:var(--anima-accent-soft);text-shadow:0 0 4px rgba(0,0,0,0.5);" title="' + animaTxt("搜索此标签") + '">🔍</span>';
             };
             const _FavStar = (tag, cat) => {
                 const isFav = _favCache?.[cat]?.[tag];
                 const color = isFav ? '#fbbf24' : 'var(--anima-mute)';
-                return '<span class="db-fav-star" data-tag="' + tag + '" data-cat="' + cat + '" style="cursor:pointer;font-size:18px;margin-left:3px;color:' + color + ';text-shadow:0 0 4px rgba(0,0,0,0.5);" title="' + (isFav ? '取消收藏' : '收藏') + '">' + (isFav ? '★' : '☆') + '</span>';
+                return '<span class="db-fav-star" data-tag="' + tag + '" data-cat="' + cat + '" style="cursor:pointer;font-size:18px;margin-left:3px;color:' + color + ';text-shadow:0 0 4px rgba(0,0,0,0.5);" title="' + (isFav ? animaTxt("取消收藏") : animaTxt('收藏')) + '">' + (isFav ? '★' : '☆') + '</span>';
             };
             const buildTagHtml = (c) => {
                 // 大图区：与标签同窗（查看大图功能并入）
@@ -4831,18 +4911,18 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                     if (_lastIsVideo) {
                         // 视频/动态图帖：只显示大图（选中输出的是图），看视频请打开原帖
                         html += '<img id="db-tag-bigimg" src="/danbooru_anima/image_proxy?url=' + encodeURIComponent(_bigUrl) + '" style="max-width:100%;max-height:320px;border-radius:8px;object-fit:contain;cursor:zoom-in;border:1px solid var(--anima-line);" '
-                            + 'onclick="void(0);" title="点击放大/还原">'
+                            + 'onclick="void(0);" title="' + animaTxt("点击放大/还原") + '">'
                             + '<div style="font-size:10px;color:var(--anima-mute);margin-top:4px;">🎬 视频/动态图帖 · 观看完整内容请打开原帖</div>'
                             + '<div style="display:flex;gap:8px;justify-content:center;margin-top:6px;">'
-                            + '<span class="db-tag-big-open" style="padding:3px 12px;border-radius:6px;background:var(--anima-accent-sky);color:#fff;cursor:pointer;font-size:11px;font-weight:bold;">📄 打开原帖</span>'
-                            + '<span class="db-tag-big-save" style="padding:3px 12px;border-radius:6px;background:linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi));color:#ffffff;cursor:pointer;font-size:11px;font-weight:bold;">⏬ 保存</span>'
+                            + '<span class="db-tag-big-open" style="padding:3px 12px;border-radius:6px;background:var(--anima-accent-sky);color:#fff;cursor:pointer;font-size:11px;font-weight:bold;">' + animaTxt("📄 打开原帖") + '</span>'
+                            + '<span class="db-tag-big-save" style="padding:3px 12px;border-radius:6px;background:linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi));color:#ffffff;cursor:pointer;font-size:11px;font-weight:bold;">' + animaTxt("⏬ 保存") + '</span>'
                             + '</div>';
                     } else {
                         html += '<img id="db-tag-bigimg" src="/danbooru_anima/image_proxy?url=' + encodeURIComponent(_bigUrl) + '" style="max-width:100%;max-height:320px;border-radius:8px;object-fit:contain;cursor:zoom-in;border:1px solid var(--anima-line);" '
-                            + 'onclick="void(0);" title="点击放大/还原">'
+                            + 'onclick="void(0);" title="' + animaTxt("点击放大/还原") + '">'
                             + '<div style="display:flex;gap:8px;justify-content:center;margin-top:6px;">'
-                            + '<span class="db-tag-big-orig" style="padding:3px 12px;border-radius:6px;background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-accent-soft);cursor:pointer;font-size:11px;border:1px solid var(--anima-line);">📥 查看原图</span>'
-                            + '<span class="db-tag-big-save" style="padding:3px 12px;border-radius:6px;background:linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi));color:#ffffff;cursor:pointer;font-size:11px;font-weight:bold;">⏬ 保存</span>'
+                            + '<span class="db-tag-big-orig" style="padding:3px 12px;border-radius:6px;background:linear-gradient(165deg,var(--anima-well) 0%,var(--anima-bg-deep) 72%);color:var(--anima-accent-soft);cursor:pointer;font-size:11px;border:1px solid var(--anima-line);">' + animaTxt("📥 查看原图") + '</span>'
+                            + '<span class="db-tag-big-save" style="padding:3px 12px;border-radius:6px;background:linear-gradient(180deg,var(--anima-accent-range),var(--anima-accent-hi));color:#ffffff;cursor:pointer;font-size:11px;font-weight:bold;">' + animaTxt("⏬ 保存") + '</span>'
                             + '<span class="db-tag-big-open" style="padding:3px 12px;border-radius:6px;background:var(--anima-accent-sky);color:#fff;cursor:pointer;font-size:11px;font-weight:bold;">📄 打开原帖</span>'
                             + '</div>';
                     }
@@ -4868,7 +4948,7 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 L(ll("ARTIST"), c.artist, "#ff6ec7", 'artist');
                 L(ll("GENERAL"), c.general, "#a0a0a0", 'general');
                 html += '</div>';
-                return html || '<span style="color:var(--anima-mute);">（无标签）</span>';
+                return html || '<span style="color:var(--anima-mute);">' + animaTxt("（无标签）") + '</span>';
             };
             const renderInfoBar = (c) => {
                 infoBar.innerHTML = ""; // just clear, HTML not shown here anymore

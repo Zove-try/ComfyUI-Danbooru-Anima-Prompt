@@ -31,25 +31,25 @@ if (typeof window.clampPopup !== "function") {
                 try{var _p=JSON.parse(localStorage.getItem("apc_adex_pos")||"{}");if(_p.left)bx.style.left=_p.left+"px";if(_p.top)bx.style.top=_p.top+"px";if(_p.w)bx.style.width=_p.w+"px";if(_p.h)bx.style.height=_p.h+"px";}catch(e){} setTimeout(function(){ window.clampPopup(bx); },0);
                 const hdr = document.createElement("div");
                 hdr.style.cssText = "display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(var(--anima-accent-rgb),.25);flex-shrink:0;gap:10px;cursor:grab;user-select:none;";
-                hdr.innerHTML = '<span style="color:#e2e8f0;font-weight:700;font-size:15px;">🔥 角色 (AnimaDex)</span>';
+                hdr.innerHTML = '<span style="color:#e2e8f0;font-weight:700;font-size:15px;">' + animaTxt('🔥 角色 (AnimaDex)') + '</span>';
                 const srch = document.createElement("input");
-                srch.type = "text"; srch.placeholder = "搜索角色...";
+                srch.type = "text"; srch.placeholder = animaTxt("搜索角色...");
                 srch.style.cssText = "flex:1;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#e0e0e0;font-size:13px;outline:none;max-width:300px;";
                 srch.onkeydown = (e) => { if (e.key === "Enter") { bx.dataset.page = "1"; bx.dataset.query = srch.value.trim(); if(bx.dataset.view==="fav") loadAdexFavs(bx); else if(bx.dataset.mode==="artist") loadAdexArtists(bx); else loadAdex(bx); } };
                 hdr.appendChild(srch);
                 // 筛选下拉
                 const hairSel = document.createElement("select");
-                hairSel.innerHTML = '<option value="">发色</option>';
+                hairSel.innerHTML = '<option value="">' + animaTxt("发色") + '</option>';
                 hairSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:11px;outline:none;cursor:pointer;max-width:85px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;";
                 hairSel.onchange = () => { bx.dataset.page = "1"; loadAdex(bx); };
                 hdr.appendChild(hairSel);
                 const eyeSel = document.createElement("select");
-                eyeSel.innerHTML = '<option value="">瞳色</option>';
+                eyeSel.innerHTML = '<option value="">' + animaTxt("瞳色") + '</option>';
                 eyeSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:11px;outline:none;cursor:pointer;max-width:85px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;";
                 eyeSel.onchange = () => { bx.dataset.page = "1"; loadAdex(bx); };
                 hdr.appendChild(eyeSel);
                 const seriesSel = document.createElement("select");
-                seriesSel.innerHTML = '<option value="">系列</option>';
+                seriesSel.innerHTML = '<option value="">' + animaTxt("系列") + '</option>';
                 seriesSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:12px;outline:none;cursor:pointer;max-width:95px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;";
                 seriesSel.onchange = () => { bx.dataset.page = "1"; loadAdex(bx); };
                 hdr.appendChild(seriesSel);
@@ -62,7 +62,7 @@ if (typeof window.clampPopup !== "function") {
                 cls.onclick = () => { bx.remove(); window._adexOnSelect = null; }; hdr.appendChild(cls);
                 // ── Anima 格式切换（仅 passthrough/advanced 调用时生效）──
                 const fmtBtn = document.createElement("span");
-                fmtBtn.textContent = "🌐 Anima"; fmtBtn.title = "切换 Anima 格式（下划线→空格，括号转义，画师加@）";
+                fmtBtn.textContent = "🌐 Anima"; fmtBtn.title = animaTxt("切换 Anima 格式（下划线→空格，括号转义，画师加@）");
                 fmtBtn.style.cssText = "padding:5px 10px;border-radius:8px;cursor:pointer;font-size:11px;color:#ccc;border:1px solid rgba(255,255,255,0.1);background:transparent;";
                 fmtBtn.onclick = () => {
                     window._adexFormat = !window._adexFormat;
@@ -103,12 +103,12 @@ if (typeof window.clampPopup !== "function") {
                 artTab.textContent = animaTxt("🎨 画师"); artTab.style.cssText = "padding:6px 16px;border-radius:8px;font-size:13px;cursor:pointer;background:transparent;color:#ccc;";
                 // 画师专属筛选（初始隐藏）
                 const catSel = document.createElement("select");
-                catSel.innerHTML = '<option value="">分类</option>';
+                catSel.innerHTML = '<option value="">' + animaTxt("分类") + '</option>';
                 catSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:11px;outline:none;cursor:pointer;max-width:95px;flex-shrink:0;display:none;";
                 catSel.onchange = () => { bx.dataset.page = "1"; loadAdexArtists(bx); };
                 hdr.insertBefore(catSel, hairSel);
                 const scoreSel = document.createElement("select");
-                scoreSel.innerHTML = '<option value="">评分</option>';
+                scoreSel.innerHTML = '<option value="">' + animaTxt("评分") + '</option>';
                 scoreSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:11px;outline:none;cursor:pointer;max-width:85px;flex-shrink:0;display:none;";
                 scoreSel.onchange = () => { bx.dataset.page = "1"; loadAdexArtists(bx); };
                 hdr.insertBefore(scoreSel, hairSel);
@@ -119,16 +119,16 @@ if (typeof window.clampPopup !== "function") {
                             sel.innerHTML='<option value="">'+label+'</option>';
                             var tags=[];
                             vals.forEach(function(v){ var val=v.value||v; if(!val)return; var o=document.createElement("option");o.value=val;o.textContent=val.replace(/_/g," ");sel.appendChild(o);tags.push(val.replace(/ /g,"_").toLowerCase()); });
-                            if(tags.length){fetch("/danbooru_anima/translate_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tags:tags,cloud:false})}).then(function(r3){return r3.json();}).then(function(d2){var tl=(d2.success&&d2.translations)||{};for(var oi=1;oi<sel.options.length;oi++){var o2=sel.options[oi];var cn=tl[o2.value.replace(/ /g,"_").toLowerCase()]||"";if(cn)o2.textContent=o2.value.replace(/_/g," ")+" ("+cn+")";}}).catch(function(){});}
+                            if(tags.length){fetch("/danbooru_anima/translate_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tags:tags,cloud:false})}).then(function(r3){return r3.json();}).then(function(d2){var tl=(d2.success&&d2.translations)||{};for(var oi=1;oi<sel.options.length;oi++){var o2=sel.options[oi];var cn=tl[o2.value.replace(/ /g,"_").toLowerCase()]||"";if(cn && (typeof animaIsZh!=="function" || animaIsZh()))o2.textContent=o2.value.replace(/_/g," ")+" ("+cn+")";}}).catch(function(){});}
                         }
                         var f=fd.facets;
                         if(mode==="characters"){
-                            if(f.hair_color&&f.hair_color.values)fillSel(hairSel,f.hair_color.values,"发色");
-                            if(f.eye_color&&f.eye_color.values)fillSel(eyeSel,f.eye_color.values,"瞳色");
-                            if(f.copyright&&f.copyright.values)fillSel(seriesSel,f.copyright.values,"系列");
+                            if(f.hair_color&&f.hair_color.values)fillSel(hairSel,f.hair_color.values,animaTxt("发色"));
+                            if(f.eye_color&&f.eye_color.values)fillSel(eyeSel,f.eye_color.values,animaTxt("瞳色"));
+                            if(f.copyright&&f.copyright.values)fillSel(seriesSel,f.copyright.values,animaTxt("系列"));
                         } else {
-                            if(f.category&&f.category.values)fillSel(catSel,f.category.values,"分类");
-                            if(f.score&&f.score.values)fillSel(scoreSel,f.score.values,"评分");
+                            if(f.category&&f.category.values)fillSel(catSel,f.category.values,animaTxt("分类"));
+                            if(f.score&&f.score.values)fillSel(scoreSel,f.score.values,animaTxt("评分"));
                         }
                     }).catch(function(){});
                 }
@@ -258,7 +258,7 @@ if (typeof window.clampPopup !== "function") {
                         }
                         card.appendChild(mask);
                         var starA = document.createElement("span");
-                        starA.textContent = "\u2665"; starA.title = "\u4fdd\u5b58\u4e3a\u89d2\u8272\u5361";
+                        starA.textContent = "\u2665"; starA.title = animaTxt("保存为角色卡");
                         starA.style.cssText = "position:absolute;top:8px;right:8px;font-size:20px;cursor:pointer;color:#bbb;z-index:2;opacity:0.9;text-shadow:0 1px 3px rgba(0,0,0,0.5);";
                         starA.onmouseover = function(){ starA.style.opacity="1"; if(!starA._saved)starA.style.color="#9ca3af"; };
                         starA.onmouseout = function(){ starA.style.opacity="0.9"; if(!starA._saved)starA.style.color="#555"; };
@@ -280,7 +280,7 @@ if (typeof window.clampPopup !== "function") {
                     }
                     if (!query) pp.dataset.totalPages = String(d.total_pages || Math.max(1,Math.ceil((d.total||0)/36)));
                     else pp.dataset.totalPages = "1";
-                    pp._pageLabel.textContent = "第 "+page+" / "+pp.dataset.totalPages+" 页";
+                    pp._pageLabel.textContent = ((typeof animaIsZh==="function"&&animaIsZh())?(animaTxt("第 ")+page+" / "+pp.dataset.totalPages+" 页"):(animaTxt("第 ")+page+" / "+pp.dataset.totalPages));
                 } catch(e) { pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;grid-column:1/-1;">加载失败: '+e.message+'</div>'; }
             }
 
@@ -309,7 +309,7 @@ if (typeof window.clampPopup !== "function") {
                     const d = await r.json();
                     const items = d.results || [];
                     pp._grid.innerHTML = "";
-                    if (!items.length) { pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:40px;grid-column:1/-1;">无结果</div>'; }
+                    if (!items.length) { pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:40px;grid-column:1/-1;">' + animaTxt("无结果") + '</div>'; }
                     for (const it of items) {
                         const card = document.createElement("div");
                         card.style.cssText = "background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:12px;overflow:hidden;cursor:pointer;transition:all 0.2s;position:relative;min-height:200px;";
@@ -348,7 +348,7 @@ if (typeof window.clampPopup !== "function") {
                         pp._grid.appendChild(card);
                     }
                     pp.dataset.totalPages = String(d.total_pages || Math.max(1,Math.ceil((d.total||0)/36)));
-                    pp._pageLabel.textContent = "第 "+page+" / "+pp.dataset.totalPages+" 页";
+                    pp._pageLabel.textContent = ((typeof animaIsZh==="function"&&animaIsZh())?(animaTxt("第 ")+page+" / "+pp.dataset.totalPages+" 页"):(animaTxt("第 ")+page+" / "+pp.dataset.totalPages));
                 } catch(e) { pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;grid-column:1/-1;">加载失败: '+e.message+'</div>'; }
             }
 
@@ -432,7 +432,7 @@ if (typeof window.clampPopup !== "function") {
                 }
                 var isArt = pp.dataset.mode === "artist";
                 var cat = isArt ? "animadex_artists" : "animadex_characters";
-                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;grid-column:1/-1;">加载收藏...</div>';
+                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;grid-column:1/-1;">' + animaTxt("加载收藏...") + '</div>';
                 try {
                     var r = await fetch("/danbooru_anima/favorites");
                     var d = await r.json();
@@ -525,9 +525,9 @@ if (typeof window.clampPopup !== "function") {
                             pp._grid.appendChild(card);
                         })(slice[si]);
                     }
-                    if (pp._pageLabel) pp._pageLabel.textContent = "收藏 第 " + page + " / " + pages + " 页";
+                    if (pp._pageLabel) pp._pageLabel.textContent = ((typeof animaIsZh==="function"&&animaIsZh())?(animaTxt("收藏 第 ") + page + " / " + pages + " 页"):(animaTxt("收藏 第 ") + page + " / " + pages));
                 } catch (e) {
-                    pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;grid-column:1/-1;">收藏加载失败</div>';
+                    pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;grid-column:1/-1;">' + animaTxt("收藏加载失败") + '</div>';
                 }
             }
         window.openAdexPopup = openAdexChars;

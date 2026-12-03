@@ -85,17 +85,17 @@ if (typeof window.clampPopup !== "function") {
                 var bx = document.createElement("div");
                 bx.style.cssText = "background:#1a1a2e;border:2px solid #6a1b9a;border-radius:8px;padding:12px;width:600px;max-height:85vh;overflow-y:auto;display:flex;flex-direction:column;pointer-events:auto;";
                 bx.style.cursor = "grab";
-                bx.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:#ce93d8;font-weight:bold;font-size:14px;">保存角色卡</span><button id="cc-close" style="padding:3px 10px;border-radius:4px;border:none;cursor:pointer;background:#e94560;color:#fff;font-size:11px;">关闭</button></div>';
+                bx.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:#ce93d8;font-weight:bold;font-size:14px;">' + animaTxt("保存角色卡") + '</span><button id="cc-close" style="padding:3px 10px;border-radius:4px;border:none;cursor:pointer;background:#e94560;color:#fff;font-size:11px;">' + animaTxt("关闭") + '</button></div>';
                 var nmInp = document.createElement("input");
-                nmInp.type = "text"; nmInp.value = name; nmInp.placeholder = animaTxt("角色名"); bx.appendChild(nmInp); var sInp2 = document.createElement("input"); sInp2.type = "text"; sInp2.value = series||""; sInp2.placeholder = "系列名 (可选)"; sInp2.style.cssText = "width:100%;padding:5px;margin-bottom:4px;border-radius:4px;border:1px solid var(--anima-title);background:var(--anima-bg);color:#e0e0e0;font-size:12px;outline:none;box-sizing:border-box;"; bx.appendChild(sInp2);
+                nmInp.type = "text"; nmInp.value = name; nmInp.placeholder = animaTxt("角色名"); bx.appendChild(nmInp); var sInp2 = document.createElement("input"); sInp2.type = "text"; sInp2.value = series||""; sInp2.placeholder = animaTxt("系列名 (可选)"); sInp2.style.cssText = "width:100%;padding:5px;margin-bottom:4px;border-radius:4px;border:1px solid var(--anima-title);background:var(--anima-bg);color:#e0e0e0;font-size:12px;outline:none;box-sizing:border-box;"; bx.appendChild(sInp2);
                 nmInp.style.cssText = "width:100%;padding:5px;margin-bottom:4px;border-radius:4px;border:1px solid var(--anima-title);background:var(--anima-bg);color:#e0e0e0;font-size:12px;outline:none;box-sizing:border-box;";
                 bx.appendChild(nmInp);
                 var tagArea = document.createElement("div");
                 tagArea.style.cssText = "max-height:250px;overflow-y:auto;margin-bottom:6px;";
                 var deletedTags = [], _tl = {};
                 var undoBtn = document.createElement("button");
-                undoBtn.textContent = "撤回"; undoBtn.style.cssText = "padding:3px 8px;border-radius:3px;border:none;cursor:pointer;background:#2a2a3a;color:#aaa;font-size:10px;margin-bottom:4px;";
-                undoBtn.onclick = function(){ if(deletedTags.length){ var t=deletedTags.pop(); ftags.push(t); undoBtn.textContent="撤回 ("+deletedTags.length+")"; renderTagList(); } };
+                undoBtn.textContent = animaTxt("撤回"); undoBtn.style.cssText = "padding:3px 8px;border-radius:3px;border:none;cursor:pointer;background:#2a2a3a;color:#aaa;font-size:10px;margin-bottom:4px;";
+                undoBtn.onclick = function(){ if(deletedTags.length){ var t=deletedTags.pop(); ftags.push(t); undoBtn.textContent=animaTxt("撤回 (")+deletedTags.length+")"; renderTagList(); } };
                 bx.appendChild(undoBtn); bx.appendChild(tagArea);
                 function renderTagList(){
                     tagArea.innerHTML = "";
@@ -108,7 +108,7 @@ if (typeof window.clampPopup !== "function") {
                         sp.style.cssText = "flex:1;"; row.appendChild(sp);
                         var dl = document.createElement("button");
                         dl.textContent = "X"; dl.style.cssText = "padding:1px 4px;border-radius:3px;border:none;cursor:pointer;background:transparent;color:#e94560;font-size:12px;";
-                        dl.onclick = function(ii){ return function(){ deletedTags.push(ftags.splice(ii,1)[0]); undoBtn.textContent="撤回 ("+deletedTags.length+")"; renderTagList(); }; }(i);
+                        dl.onclick = function(ii){ return function(){ deletedTags.push(ftags.splice(ii,1)[0]); undoBtn.textContent=animaTxt("撤回 (")+deletedTags.length+")"; renderTagList(); }; }(i);
                         row.appendChild(dl); tagArea.appendChild(row);
                     }
                 }

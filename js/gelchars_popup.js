@@ -32,12 +32,12 @@ if (typeof window.clampPopup !== "function") {
                 hdr.style.cssText = "display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(var(--anima-accent-rgb),.25);flex-shrink:0;gap:10px;cursor:grab;user-select:none;";
                 hdr.innerHTML = '<span style="color:var(--anima-accent-soft);font-weight:700;font-size:15px;">🔵 G站 角色搜索</span>';
                 const srch = document.createElement("input");
-                srch.type = "text"; srch.placeholder = "搜索角色名（支持中文）...";
+                srch.type = "text"; srch.placeholder = animaTxt("搜索角色名（支持中文）...");
                 srch.style.cssText = "flex:1;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#e0e0e0;font-size:13px;outline:none;max-width:180px;";
                 const sugDrop = document.createElement("div");
                 sugDrop.style.cssText = "display:none;position:absolute;top:100%;left:0;right:0;max-height:200px;overflow-y:auto;border:1px solid rgba(255,255,255,0.1);border-radius:8px;background:var(--anima-well-lo);z-index:10;margin-top:4px;";
                 let _gelTimer = null;
-                srch.oninput = () => { clearTimeout(_gelTimer); _gelTimer = setTimeout(() => { const q = srch.value.trim(); if(!q){sugDrop.style.display="none";return;} sugDrop.style.display="block"; sugDrop.innerHTML='<div style="color:#888;padding:8px;font-size:11px;">🔍 搜索中...</div>'; fetch("/gelbooru_anima/local_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{const items=d.tags||[];sugDrop.innerHTML="";if(!items.length){sugDrop.style.display="none";return;} for(const t of items){const row=document.createElement("div");row.style.cssText="padding:6px 10px;cursor:pointer;font-size:11px;color:#b0bec5;border-bottom:1px solid rgba(255,255,255,0.04);";row.onmouseover=()=>row.style.background="rgba(255,255,255,0.06)";row.onmouseout=()=>row.style.background="transparent";row.onclick=()=>{sugDrop.style.display="none";srch.value=t.tag||"";bx.dataset.page="0";loadGel(bx);};row.textContent=(t.cn?t.cn+" ("+t.tag+")":t.tag||"");sugDrop.appendChild(row);}}).catch(()=>{sugDrop.style.display="none";});},200);};
+                srch.oninput = () => { clearTimeout(_gelTimer); _gelTimer = setTimeout(() => { const q = srch.value.trim(); if(!q){sugDrop.style.display="none";return;} sugDrop.style.display="block"; sugDrop.innerHTML='<div style="color:#888;padding:8px;font-size:11px;">' + animaTxt("🔍 搜索中...") + '</div>'; fetch("/gelbooru_anima/local_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q})}).then(r=>r.json()).then(d=>{const items=d.tags||[];sugDrop.innerHTML="";if(!items.length){sugDrop.style.display="none";return;} for(const t of items){const row=document.createElement("div");row.style.cssText="padding:6px 10px;cursor:pointer;font-size:11px;color:#b0bec5;border-bottom:1px solid rgba(255,255,255,0.04);";row.onmouseover=()=>row.style.background="rgba(255,255,255,0.06)";row.onmouseout=()=>row.style.background="transparent";row.onclick=()=>{sugDrop.style.display="none";srch.value=t.tag||"";bx.dataset.page="0";loadGel(bx);};row.textContent=(t.cn?t.cn+" ("+t.tag+")":t.tag||"");sugDrop.appendChild(row);}}).catch(()=>{sugDrop.style.display="none";});},200);};
                 srch.onkeydown = (e) => { if(e.key==="Enter"){clearTimeout(_gelTimer);sugDrop.style.display="none";bx.dataset.page="0";loadGel(bx);} if(e.key==="Escape")sugDrop.style.display="none";};
                 const srchWrap = document.createElement("div"); srchWrap.style.cssText = "position:relative;flex:1;max-width:350px;";
                 srchWrap.appendChild(srch); srchWrap.appendChild(sugDrop); hdr.appendChild(srchWrap);
@@ -68,7 +68,7 @@ if (typeof window.clampPopup !== "function") {
                 const page = parseInt(pp.dataset.page||"0");
                 const q = pp._search.value.trim();
                 if (!q) { pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">👆 输入角色名搜索</div>'; return; }
-                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">⏳ G站搜索中...</div>';
+                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">' + animaTxt("⏳ G站搜索中...") + '</div>';
                 try {
                     const r = await fetch("/gelbooru_anima/search", {
                         method:"POST", headers:{"Content-Type":"application/json"},
@@ -111,11 +111,11 @@ if (typeof window.clampPopup !== "function") {
                         nm.textContent = "#"+it.id;
                         nm.style.cssText = "color:#fff;font-size:13px;font-weight:700;text-shadow:0 2px 4px rgba(0,0,0,0.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
                         mask.appendChild(nm);
-                        var starBtnG = document.createElement("span"); starBtnG.textContent = "♡"; starBtnG.title = "加入角色卡"; starBtnG.style.cssText = "position:absolute;top:4px;right:8px;cursor:pointer;font-size:14px;z-index:5;text-shadow:0 0 3px rgba(0,0,0,0.8);opacity:0.7;color:#888;"; starBtnG.onmouseover = function(){ starBtnG.style.opacity="1"; }; starBtnG.onmouseout = function(){ starBtnG.style.opacity="0.7"; }; starBtnG.onclick = function(e){ e.stopPropagation(); var nm = it.name || pp._search.value || (it.tags||"").split(/\s+/).filter(Boolean).filter(function(t){return !/^(1girl|1boy|solo|multiple)/i.test(t);})[0] || pp._search.value || ""; var tarr = it.tags; if(typeof tarr==="string") tarr = tarr.split(/\s+/).filter(Boolean); saveCharCard(nm,(it.classified&&it.classified.series?it.classified.series[0]:"")||it.copyright||it.copyright_name||"",tarr||[],it.preview_url||it.file_url||it.thumb_url||"",true); }; card.appendChild(mask); card.appendChild(starBtnG);
+                        var starBtnG = document.createElement("span"); starBtnG.textContent = "♡"; starBtnG.title = animaTxt("加入角色卡"); starBtnG.style.cssText = "position:absolute;top:4px;right:8px;cursor:pointer;font-size:14px;z-index:5;text-shadow:0 0 3px rgba(0,0,0,0.8);opacity:0.7;color:#888;"; starBtnG.onmouseover = function(){ starBtnG.style.opacity="1"; }; starBtnG.onmouseout = function(){ starBtnG.style.opacity="0.7"; }; starBtnG.onclick = function(e){ e.stopPropagation(); var nm = it.name || pp._search.value || (it.tags||"").split(/\s+/).filter(Boolean).filter(function(t){return !/^(1girl|1boy|solo|multiple)/i.test(t);})[0] || pp._search.value || ""; var tarr = it.tags; if(typeof tarr==="string") tarr = tarr.split(/\s+/).filter(Boolean); saveCharCard(nm,(it.classified&&it.classified.series?it.classified.series[0]:"")||it.copyright||it.copyright_name||"",tarr||[],it.preview_url||it.file_url||it.thumb_url||"",true); }; card.appendChild(mask); card.appendChild(starBtnG);
                         pp._grid.appendChild(card);
                     }
-                    pp._pageLabel.textContent = "第 "+(page+1)+" 页";
-                } catch(e) { pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">加载失败</div>'; }
+                    pp._pageLabel.textContent = animaTxt("第 ")+(page+1)+" 页";
+                } catch(e) { pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">' + animaTxt("加载失败") + '</div>'; }
             }
         window.openGelCharsPopup = openGelChars;
         window._openGelChars = openGelChars;

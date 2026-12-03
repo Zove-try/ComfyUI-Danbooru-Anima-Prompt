@@ -30,7 +30,7 @@ if (typeof window.clampPopup !== "function") {
                 try{var _p3=JSON.parse(localStorage.getItem("apc_artist_pos")||"{}");if(_p3.left)bx.style.left=_p3.left+"px";if(_p3.top)bx.style.top=_p3.top+"px";if(_p3.w)bx.style.width=_p3.w+"px";if(_p3.h)bx.style.height=_p3.h+"px";}catch(e){} setTimeout(function(){ window.clampPopup(bx); },0);
                 const hdr = document.createElement("div");
                 hdr.style.cssText = "display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(var(--anima-accent-rgb),.25);flex-shrink:0;gap:10px;cursor:grab;user-select:none;";
-                hdr.innerHTML = '<span style="color:#ffd93d;font-weight:700;font-size:15px;">🎨 画师 (AnimaDex)</span>';
+                hdr.innerHTML = '<span style="color:#ffd93d;font-weight:700;font-size:15px;">' + animaTxt('🎨 画师 (AnimaDex)') + '</span>';
                 const srch = document.createElement("input");
                 srch.type = "text"; srch.placeholder = animaTxt("搜索画师...");
                 srch.style.cssText = "flex:1;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#e0e0e0;font-size:13px;outline:none;max-width:300px;";
@@ -38,13 +38,13 @@ if (typeof window.clampPopup !== "function") {
                 hdr.appendChild(srch);
                 // 分类筛选
                 const acatSel = document.createElement("select");
-                acatSel.innerHTML = '<option value="">分类</option>';
+                acatSel.innerHTML = '<option value="">' + animaTxt("分类") + '</option>';
                 acatSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:11px;outline:none;cursor:pointer;max-width:85px;flex-shrink:0;";
                 acatSel.onchange = () => { bx.dataset.page = "1"; loadArtist(bx); };
                 hdr.appendChild(acatSel);
                 bx._acatSel = acatSel;
                 const ascoreSel = document.createElement("select");
-                ascoreSel.innerHTML = '<option value="">评分</option>';
+                ascoreSel.innerHTML = '<option value="">' + animaTxt("评分") + '</option>';
                 ascoreSel.style.cssText = "padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:var(--anima-well-lo);color:#ccc;font-size:11px;outline:none;cursor:pointer;max-width:75px;flex-shrink:0;";
                 ascoreSel.onchange = () => { bx.dataset.page = "1"; loadArtist(bx); };
                 hdr.appendChild(ascoreSel);
@@ -52,7 +52,7 @@ if (typeof window.clampPopup !== "function") {
                 // 排序切换：热门 / 随机
                 bx._aSort = "count";
                 const ahotBtn = document.createElement("span");
-                ahotBtn.textContent = "🔥"; ahotBtn.title = "热门画师";
+                ahotBtn.textContent = "🔥"; ahotBtn.title = animaTxt("热门画师");
                 ahotBtn.style.cssText = "padding:4px 8px;border-radius:6px 0 0 6px;cursor:pointer;font-size:13px;color:var(--anima-accent-soft);border:1px solid var(--anima-accent-soft);background:var(--anima-title);transition:all 0.2s ease;";
                 ahotBtn.onclick = function(){
                     bx._aSort = "count";
@@ -62,7 +62,7 @@ if (typeof window.clampPopup !== "function") {
                 };
                 hdr.appendChild(ahotBtn);
                 const arandBtn = document.createElement("span");
-                arandBtn.textContent = "🎲"; arandBtn.title = "随机画师（点击换一批）";
+                arandBtn.textContent = "🎲"; arandBtn.title = animaTxt("随机画师（点击换一批）");
                 arandBtn.style.cssText = "padding:4px 8px;border-radius:0 6px 6px 0;cursor:pointer;font-size:13px;color:#ccc;border:1px solid rgba(255,255,255,0.1);background:transparent;transition:all 0.2s ease;";
                 arandBtn.onclick = function(){
                     bx._aSort = "random";
@@ -121,10 +121,10 @@ if (typeof window.clampPopup !== "function") {
                         sel.innerHTML='<option value="">'+label+'</option>';
                         var tags=[];
                         vals.forEach(function(v){ var val=v.value||v; if(!val)return; var o=document.createElement("option");o.value=val;o.textContent=val.replace(/_/g," ");sel.appendChild(o);tags.push(val.replace(/ /g,"_").toLowerCase()); });
-                        if(tags.length){fetch("/danbooru_anima/translate_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tags:tags,cloud:false})}).then(function(r3){return r3.json();}).then(function(d2){var tl=(d2.success&&d2.translations)||{};for(var oi=1;oi<sel.options.length;oi++){var o2=sel.options[oi];var cn=tl[o2.value.replace(/ /g,"_").toLowerCase()]||"";if(cn)o2.textContent=o2.value.replace(/_/g," ")+" ("+cn+")";}}).catch(function(){});}
+                        if(tags.length){fetch("/danbooru_anima/translate_tags",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tags:tags,cloud:false})}).then(function(r3){return r3.json();}).then(function(d2){var tl=(d2.success&&d2.translations)||{};for(var oi=1;oi<sel.options.length;oi++){var o2=sel.options[oi];var cn=tl[o2.value.replace(/ /g,"_").toLowerCase()]||"";if(cn && (typeof animaIsZh!=="function" || animaIsZh()))o2.textContent=o2.value.replace(/_/g," ")+" ("+cn+")";}}).catch(function(){});}
                     }
-                    if(f.category&&f.category.values) _fillSel(acatSel,f.category.values,"分类");
-                    if(f.score&&f.score.values) _fillSel(ascoreSel,f.score.values,"评分");
+                    if(f.category&&f.category.values) _fillSel(acatSel,f.category.values,animaTxt("分类"));
+                    if(f.score&&f.score.values) _fillSel(ascoreSel,f.score.values,animaTxt("评分"));
                 }).catch(function(e){ console.error("facets load error:", e); });
             }
 
@@ -133,7 +133,7 @@ if (typeof window.clampPopup !== "function") {
                 if (pp._favBtn) { pp._favBtn.style.background = "transparent"; pp._favBtn.style.color = "#ccc"; }
                 const page = parseInt(pp.dataset.page||"1");
                 const query = pp.dataset.query||"";
-                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">⏳ 加载中...</div>';
+                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;">' + animaTxt("⏳ 加载中...") + '</div>';
                 try {
                     const catVal = pp._acatSel?.value||"";
                     const scoreVal = pp._ascoreSel?.value||"";
@@ -189,11 +189,11 @@ if (typeof window.clampPopup !== "function") {
                         pp._grid.appendChild(card);
                     }
                     if (pp._aSort === "random") {
-                        pp._pageLabel.textContent = "随机一批 · 再点 🎲 换";
+                        pp._pageLabel.textContent = animaTxt("随机一批 · 再点 🎲 换");
                     } else {
-                        pp._pageLabel.textContent = "第 "+(pp.dataset.page||page)+" / "+pp.dataset.totalPages+" 页";
+                        pp._pageLabel.textContent = ((typeof animaIsZh==="function"&&animaIsZh())?(animaTxt("第 ")+(pp.dataset.page||page)+" / "+pp.dataset.totalPages+" 页"):(animaTxt("第 ")+(pp.dataset.page||page)+" / "+pp.dataset.totalPages));
                     }
-                } catch(e) { pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">加载失败</div>'; }
+                } catch(e) { pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">' + animaTxt("加载失败") + '</div>'; }
             }
 
             function _artistFavThumbSrc(thumb) {
@@ -219,7 +219,7 @@ if (typeof window.clampPopup !== "function") {
                     pp._favBtn.style.background = "var(--anima-title)";
                     pp._favBtn.style.color = "var(--anima-accent-soft)";
                 }
-                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;grid-column:1/-1;">加载收藏...</div>';
+                pp._grid.innerHTML = '<div style="color:#888;text-align:center;padding:20px;grid-column:1/-1;">' + animaTxt("加载收藏...") + '</div>';
                 try {
                     var r = await fetch("/danbooru_anima/favorites");
                     var d = await r.json();
@@ -286,9 +286,9 @@ if (typeof window.clampPopup !== "function") {
                             pp._grid.appendChild(card);
                         })(slice[si]);
                     }
-                    if (pp._pageLabel) pp._pageLabel.textContent = "收藏 第 " + page + " / " + pages + " 页";
+                    if (pp._pageLabel) pp._pageLabel.textContent = ((typeof animaIsZh==="function"&&animaIsZh())?(animaTxt("收藏 第 ") + page + " / " + pages + " 页"):(animaTxt("收藏 第 ") + page + " / " + pages));
                 } catch (e) {
-                    pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">收藏加载失败</div>';
+                    pp._grid.innerHTML = '<div style="color:#e94560;text-align:center;padding:20px;">' + animaTxt("收藏加载失败") + '</div>';
                 }
             }
         window.openArtistBrowse = openArtistBrowse;

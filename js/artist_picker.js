@@ -188,7 +188,8 @@ function showName(tag) {
 
 function fmtCount(n) {
     n = Math.round(Number(n) || 0);
-    if (n >= 10000) {
+    var zh = !(typeof window.animaIsZh === "function") || window.animaIsZh();
+    if (n >= 10000 && zh) {
         var wan = n / 10000;
         return (n >= 100000 ? String(Math.round(wan)) : wan.toFixed(1).replace(/\.0$/, "")) + "万";
     }
@@ -1448,7 +1449,7 @@ function makePin(title, onClick) {
     var pin = document.createElement("button");
     pin.type = "button";
     pin.className = "apick-pin";
-    pin.textContent = "钉";
+    pin.textContent = animaTxt("钉");
     pin.title = title;
     pin.setAttribute("aria-label", title);
     pin.addEventListener("mousedown", function (e) {
@@ -3569,10 +3570,10 @@ app.registerExtension({
             var tabs = document.createElement("div");
             tabs.className = "apick-sorts";
             [
-                { id: "fav", label: "收藏" },
-                { id: "gel", label: "G站" },
+                { id: "fav", label: animaTxt("收藏") },
+                { id: "gel", label: animaTxt("G站") },
                 { id: "adex", label: "AnimaDex" },
-                { id: "manual", label: "手动" }
+                { id: "manual", label: animaTxt("手动") }
             ].forEach(function (tab) {
                 var b = document.createElement("button");
                 b.type = "button";
@@ -3607,11 +3608,11 @@ app.registerExtension({
             var sorts = document.createElement("div");
             sorts.className = "apick-sorts";
             var modes = [
-                { id: "rate", label: "评分", tip: "高分在前" },
-                { id: "new", label: "最新加入", tip: "最新加入" },
-                { id: "old", label: "最早加入", tip: "最早加入" },
-                { id: "name", label: "名称 A-Z", tip: "名称 A-Z" },
-                { id: "namez", label: "名称 Z-A", tip: "名称 Z-A" }
+                { id: "rate", label: animaTxt("评分"), tip: "高分在前" },
+                { id: "new", label: animaTxt("最新加入"), tip: "最新加入" },
+                { id: "old", label: animaTxt("最早加入"), tip: "最早加入" },
+                { id: "name", label: animaTxt("名称 A-Z"), tip: "名称 A-Z" },
+                { id: "namez", label: animaTxt("名称 Z-A"), tip: "名称 Z-A" }
             ];
             this._apFavSort = readFavSort();
             modes.forEach(function (mode) {
@@ -3637,8 +3638,8 @@ app.registerExtension({
             var subs = document.createElement("div");
             subs.className = "apick-sorts";
             [
-                { id: "browse", label: "浏览" },
-                { id: "fav", label: "收藏夹" }
+                { id: "browse", label: animaTxt("浏览") },
+                { id: "fav", label: animaTxt("收藏夹") }
             ].forEach(function (tab) {
                 var b = document.createElement("button");
                 b.type = "button";

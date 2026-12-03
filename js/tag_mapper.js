@@ -57,7 +57,7 @@ app.registerExtension({
                     borderBottom: "1px solid var(--anima-title)", flexShrink: 0,
                 }
             });
-            bar.innerHTML = '<span style="color:#e0e0e0;font-size:13px;font-weight:bold;">🏷 标签映射器</span><span id="tmInfo" style="color:#888;font-size:11px;">等待数据...</span><span id="tmRulesBtn" style="margin-left:auto;cursor:pointer;font-size:13px;opacity:0.5;user-select:none;">📋</span>';
+            bar.innerHTML = '<span style="color:#e0e0e0;font-size:13px;font-weight:bold;">🏷 标签映射器</span><span id="tmInfo" style="color:#888;font-size:11px;">' + animaTxt("等待数据...") + '</span><span id="tmRulesBtn" style="margin-left:auto;cursor:pointer;font-size:13px;opacity:0.5;user-select:none;">📋</span>';
             bar.querySelector("#tmRulesBtn").onclick = toggleRules;
 
             // 标签列表
@@ -159,7 +159,7 @@ app.registerExtension({
                             });
                             const kwRow = $el("div", { style: { display: "flex", alignItems: "center", gap: "3px", fontSize: "11px", color: "#aaa" } });
                             kwRow.append(kwInput);
-                            const kwHint = $el("span", { textContent: "含此关键词的 tag 都归入" });
+                            const kwHint = $el("span", { textContent: animaTxt("含此关键词的 tag 都归入") });
                             kwRow.appendChild(kwHint);
                             const kwCatSel = $el("select", { style: { fontSize: "11px", padding: "2px 4px", borderRadius: "3px", background: "var(--anima-well)", color: "#e0e0e0", border: "1px solid #555" } });
                             for (const c of CATS.filter(x => x.v)) {
@@ -168,7 +168,7 @@ app.registerExtension({
                             kwRow.appendChild(kwCatSel);
                             popup.appendChild(kwRow);
                             const applyRuleBtn = $el("button", {
-                                textContent: "✓ 应用规则",
+                                textContent: animaTxt("✓ 应用规则"),
                                 style: { width: "100%", padding: "4px", borderRadius: "4px", border: "none", background: "var(--anima-title)", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "11px", marginTop: "2px" }
                             });
                             applyRuleBtn.onclick = async () => {
@@ -221,7 +221,7 @@ app.registerExtension({
             const rulesBar = $el("div", {
                 style: { display: "none", padding: "4px 8px", borderTop: "1px solid var(--anima-title)", background: "var(--anima-well)", flexShrink: 0, maxHeight: "100px", overflowY: "auto" }
             });
-            const rulesTitle = $el("span", { textContent: "📋 批量规则", style: { fontSize: "11px", color: "#888", marginBottom: "4px", display: "block" } });
+            const rulesTitle = $el("span", { textContent: animaTxt("📋 批量规则"), style: { fontSize: "11px", color: "#888", marginBottom: "4px", display: "block" } });
             rulesBar.appendChild(rulesTitle);
             const rulesList = $el("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px" } });
             rulesBar.appendChild(rulesList);
@@ -283,7 +283,7 @@ app.registerExtension({
             });
             const addWrapper = $el("div", { style: { flex: 1, position: "relative" } });
             const addInput = $el("input", {
-                type: "text", placeholder: "🔍 搜 tag 后添加",
+                type: "text", placeholder: animaTxt("🔍 搜 tag 后添加"),
                 style: { width: "100%", padding: "4px 6px", borderRadius: "3px", border: "1px solid #555", background: "var(--anima-well)", color: "#e0e0e0", fontSize: "11px", outline: "none", boxSizing: "border-box" }
             });
             const addAc = $el("div", {
@@ -324,7 +324,7 @@ app.registerExtension({
             addInput.onblur = () => setTimeout(() => addAc.style.display = "none", 200);
             addWrapper.append(addInput, addAc);
             const addBtn = $el("button", {
-                textContent: "+ 添加",
+                textContent: animaTxt("+ 添加"),
                 style: { padding: "4px 10px", borderRadius: "3px", border: "none", background: "var(--anima-title)", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "11px", fontWeight: "bold", flexShrink: 0 }
             });
             const doAddTag = async () => {
@@ -367,7 +367,7 @@ app.registerExtension({
                 style: { flex: 1, color: "#888", fontSize: "11px" }
             });
             const btn = $el("button", {
-                textContent: "💾 保存映射",
+                textContent: animaTxt("💾 保存映射"),
                 style: {
                     padding: "6px 14px", borderRadius: "4px",
                     border: "none", background: "#e94560",
@@ -396,7 +396,7 @@ app.registerExtension({
             // ── 导出 / 导入 ──
             const exportBtn = $el("button", {
                 textContent: animaTxt("📤 导出"),
-                title: "导出映射和规则为 JSON",
+                title: animaTxt("导出映射和规则为 JSON"),
                 style: { padding: "6px 10px", borderRadius: "4px", border: "1px solid var(--anima-title)", background: "transparent", color: "var(--anima-accent-soft)", cursor: "pointer", fontSize: "11px" }
             });
             exportBtn.onclick = async () => {
@@ -417,7 +417,7 @@ app.registerExtension({
             };
             const importBtn = $el("button", {
                 textContent: animaTxt("📥 导入"),
-                title: "导入映射和规则 JSON",
+                title: animaTxt("导入映射和规则 JSON"),
                 style: { padding: "6px 10px", borderRadius: "4px", border: "1px solid var(--anima-title)", background: "transparent", color: "#6bcb77", cursor: "pointer", fontSize: "11px" }
             });
             importBtn.onclick = () => {

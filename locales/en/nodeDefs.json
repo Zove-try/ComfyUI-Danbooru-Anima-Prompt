@@ -378,5 +378,23 @@
   },
   "AnimaGroupMuteManager": {
     "display_name": "Group Mute Manager"
+  },
+  "ArtistPicker": {
+    "display_name": "Artist Picker",
+    "description": "Pick favorite artists or a saved combo and output one artist-tag string.",
+    "inputs": {
+      "artist_tags": {
+        "name": "Artist tags"
+      },
+      "picker_state": {
+        "name": "Picker state"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Artist Tags",
+        "tooltip": "Artist tags"
+      }
+    }
   }
 }

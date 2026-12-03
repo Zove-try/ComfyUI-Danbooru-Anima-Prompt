@@ -78,7 +78,7 @@ app.registerExtension({
                     background: "transparent", color: "var(--anima-ink)",
                 }
             });
-            chipArea.textContent = "等待执行...";
+            chipArea.textContent = animaTxt("等待执行...");
 
             function _makeChip(disp, apiTag, cn) {
                 var col = _tagColor(apiTag);
@@ -101,7 +101,7 @@ app.registerExtension({
             let _chipMode = true;
 
             const modeBtn = $el("span", {
-                textContent: "📋", title: "切换模式",
+                textContent: "📋", title: animaTxt("切换模式"),
                 style: { position: "absolute", top: "2px", right: "2px", zIndex: 10, fontSize: "12px", cursor: "pointer", opacity: 0.7, background: "rgba(var(--anima-bg-deep-rgb),.55)", padding: "1px 5px", borderRadius: "3px", lineHeight: "1.2" },
                 onclick: () => { _chipMode = !_chipMode; render(); }
             });
@@ -112,13 +112,13 @@ app.registerExtension({
             function render() {
                 chipArea.innerHTML = ""; chipArea.style.position = "relative"; chipArea.appendChild(modeBtn);
                 const raw = _lastVal.trim();
-                if (!raw) { chipArea.innerHTML = '<span style="color:var(--anima-mute-dim);">等待标签...</span>'; chipArea.appendChild(modeBtn); return; }
+                if (!raw) { chipArea.innerHTML = '<span style="color:var(--anima-mute-dim);">' + animaTxt("等待标签...") + '</span>'; chipArea.appendChild(modeBtn); return; }
                 if (!_chipMode) {
                     chipArea.innerHTML = `<div style="color:#e0e0e0;font-size:12px;padding:4px;line-height:1.6;word-break:keep-all;">${raw.replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>`;
                     chipArea.appendChild(modeBtn); return;
                 }
                 const tags = raw.split(/[,，]+/).map(s => s.trim()).filter(Boolean);
-                if (!tags.length) { chipArea.innerHTML = '<span style="color:var(--anima-mute-dim);">等待标签...</span>'; chipArea.appendChild(modeBtn); return; }
+                if (!tags.length) { chipArea.innerHTML = '<span style="color:var(--anima-mute-dim);">' + animaTxt("等待标签...") + '</span>'; chipArea.appendChild(modeBtn); return; }
                 const apiTags = tags.map(t => t.replace(/ /g, "_"));
                 if (!window._tpTransCache) window._tpTransCache = {};
                 const _ck = apiTags.join(",");
