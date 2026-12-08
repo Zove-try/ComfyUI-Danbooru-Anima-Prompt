@@ -3673,8 +3673,16 @@ if (pgNext && !pgNext.disabled) { if (activeMain === 'tags') _tagPage++; else _i
                 const _cap = (node.size && node.size[1]) || 0;
                 const _ch = gridContainer.clientHeight || 0;
                 if (_cap > 80 && _ch > _cap + 48) return;
-                const _total = gridContainer.querySelectorAll(".db-img-card").length;
+                const _cards = gridContainer.querySelectorAll(".db-img-card");
+                const _total = _cards.length;
                 if (_total === 0) return;
+                // 图全部加载失败后卡片会被藏起来。高度变成 0 时，缓冲判断会一直认为「还没看够」，每 2 秒再补一页占位符。
+                let _alive = 0;
+                for (let _ai = 0; _ai < _cards.length; _ai++) {
+                    if (_cards[_ai].style.display === "none") continue;
+                    _alive++;
+                }
+                if (_alive === 0) return;
                 const _sh = gridContainer.scrollHeight || 1;
                 const _ratio = Math.min(1, (gridContainer.scrollTop + gridContainer.clientHeight) / _sh);
                 const _viewed = Math.floor(_total * _ratio);

@@ -1009,6 +1009,22 @@ def _browser_request(method, url, params, timeout, data, auth):
     return _BridgeResponse(result.get("status") or 0, text.encode("utf-8"), result.get("ctype") or "")
 
 
+def _page_can_fetch(url):
+    """页面里的 fetch 只能读 danbooru.donmai.us 的接口。
+
+    cdn.donmai.us 的图被浏览器跨域拦住。帖子接口一旦被拦，
+    后面 10 分钟的请求都会改走这个页面。缩略图若也走这条路，
+    每张图都占着同一把锁空转到超时，画廊就只剩占位符。
+    """
+    host = (urlparse(url).hostname or "").lower()
+    if host == "cdn.donmai.us" or host.startswith("cdn."):
+        return False
+    path = (urlparse(url).path or "").lower()
+    return not path.endswith((
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".mp4", ".webm", ".zip",
+    ))
+
+
 def get(url, params=None, timeout=30, method="GET", data=None, auth=None, auth_fallback=True):
     """GET/POST a donmai.us URL. A challenged API call is fetched inside Chrome.
 
@@ -1021,6 +1037,11 @@ def get(url, params=None, timeout=30, method="GET", data=None, auth=None, auth_f
 
     def _fetch(auth_value):
         global _DIRECT_BLOCKED_UNTIL
+        if not _page_can_fetch(url):
+            try:
+                return _raw(method, url, params, timeout, data, auth_value)
+            except ImportError as exc:
+                raise DonmaiBlocked("缺少 curl_cffi，没法带着浏览器指纹访问 Danbooru。") from exc
         if time.monotonic() < _DIRECT_BLOCKED_UNTIL:
             with _LOCK:
                 return _browser_request(method, url, params, timeout, data, auth_value)
