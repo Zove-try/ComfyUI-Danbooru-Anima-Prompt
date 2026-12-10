@@ -232,6 +232,12 @@ def search_posts(tags: list[str] | str,
     resp = _request("GET", url, params=params)
 
     if resp.status_code == 200:
+        # 深页（约 pid*limit >= 1000，42 张/页时就是第 25 页）dapi 仍回 HTTP 200，
+        # 正文却是纯文本/HTML 而不是 JSON。直接解析会变成空列表，前端显示没有结果。
+        raw = resp.text or ""
+        if raw.lstrip()[:1] not in ("{", "["):
+            print(f"[GelbooruAPI] dapi 深页不是 JSON，改走网页列表 page={page}")
+            return search_posts_web(tag_str, page=page, limit=limit, out=out)
         try:
             data = resp.json()
             posts = data.get("post", [])
@@ -249,8 +255,8 @@ def search_posts(tags: list[str] | str,
                 posts = [posts]  # 单帖时 API 返回 dict 而非 list
             return posts
         except Exception as e:
-            print(f"[GelbooruAPI] 解析搜索结果失败: {e}")
-            return []
+            print(f"[GelbooruAPI] 解析搜索结果失败: {e}，改走网页列表")
+            return search_posts_web(tag_str, page=page, limit=limit, out=out)
     elif resp.status_code == 401:
         print("[GelbooruAPI] API 认证失败 (401)，请检查 api_key 和 user_id")
         return []
