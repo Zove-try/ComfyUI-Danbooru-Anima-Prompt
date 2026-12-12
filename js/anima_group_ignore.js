@@ -274,6 +274,29 @@ function defaultCfg(name, enabled) {
     };
 }
 
+function savedField(info, key) {
+    if (info && Object.prototype.hasOwnProperty.call(info, key) && info[key] != null) return info[key];
+    var props = info && info.properties;
+    if (props && Object.prototype.hasOwnProperty.call(props, key) && props[key] != null) return props[key];
+    var ext = info && info.extensions;
+    if (ext && Object.prototype.hasOwnProperty.call(ext, key) && ext[key] != null) return ext[key];
+    return undefined;
+}
+
+function keepList(info, key, current) {
+    var v = savedField(info, key);
+    if (Array.isArray(v)) return v.slice();
+    if (Array.isArray(current)) return current.slice();
+    return [];
+}
+
+function keepStr(info, key, current, fallback) {
+    var v = savedField(info, key);
+    if (typeof v === "string") return v;
+    if (typeof current === "string") return current;
+    return fallback;
+}
+
 app.registerExtension({
     name: "anima.groupIgnoreManager",
     async beforeRegisterNodeDef(nodeType, nodeData) {
@@ -455,8 +478,12 @@ app.registerExtension({
         };
 
         nodeType.prototype._agimGroups = function () {
-            if (!app.graph || !app.graph._groups) return [];
-            return app.graph._groups.filter(function (g) { return g && g.title; });
+            var graph = this.graph;
+            if (!graph && app.canvas && app.canvas.graph) graph = app.canvas.graph;
+            if (!graph) graph = app.graph;
+            var groups = graph && (graph._groups || graph.groups);
+            if (!groups || !groups.length) return [];
+            return groups.filter(function (g) { return g && g.title; });
         };
 
         nodeType.prototype._agimEnabled = function (group) {
@@ -500,12 +527,16 @@ app.registerExtension({
         nodeType.prototype._agimDisplayGroups = function () {
             var all = this._agimGroups();
             if ((this.properties.managerMode || "color") === "custom") {
-                var names = (this.properties.customManagedGroups || []).filter(function (n) {
-                    return all.some(function (g) { return g.title === n; });
-                });
-                if (names.length !== (this.properties.customManagedGroups || []).length) {
-                    this.properties.customManagedGroups = names;
-                    this.properties.customGroupOrder = (this.properties.customGroupOrder || []).filter(function (n) { return names.indexOf(n) >= 0; });
+                var saved = this.properties.customManagedGroups || [];
+                var names = saved;
+                if (all.length) {
+                    names = saved.filter(function (n) {
+                        return all.some(function (g) { return g.title === n; });
+                    });
+                    if (names.length !== saved.length) {
+                        this.properties.customManagedGroups = names;
+                        this.properties.customGroupOrder = (this.properties.customGroupOrder || []).filter(function (n) { return names.indexOf(n) >= 0; });
+                    }
                 }
                 return this._agimSort(all.filter(function (g) { return names.indexOf(g.title) >= 0; }), this.properties.customGroupOrder);
             }
@@ -533,9 +564,12 @@ app.registerExtension({
                 if (self._agimRef) self._agimRef.set(g, g.title);
                 list.appendChild(self._agimRow(cfg, g));
             });
-            this.properties.groups = (this.properties.groups || []).filter(function (c) {
-                return self._agimGroups().some(function (g) { return g.title === c.group_name; });
-            });
+            var live = self._agimGroups();
+            if (live.length) {
+                this.properties.groups = (this.properties.groups || []).filter(function (c) {
+                    return live.some(function (g) { return g.title === c.group_name; });
+                });
+            }
             this._agimFit();
         };
 
@@ -1031,12 +1065,13 @@ app.registerExtension({
         nodeType.prototype.onConfigure = function (info) {
             if (onCfg) onCfg.apply(this, arguments);
             this.properties = this.properties || {};
-            this.properties.groups = info.groups || [];
-            this.properties.selectedColorFilter = info.selectedColorFilter || "";
-            this.properties.groupOrder = info.groupOrder || [];
-            this.properties.managerMode = info.managerMode || "color";
-            this.properties.customManagedGroups = info.customManagedGroups || [];
-            this.properties.customGroupOrder = info.customGroupOrder || [];
+            info = info || {};
+            this.properties.groups = keepList(info, "groups", this.properties.groups);
+            this.properties.selectedColorFilter = keepStr(info, "selectedColorFilter", this.properties.selectedColorFilter, "");
+            this.properties.groupOrder = keepList(info, "groupOrder", this.properties.groupOrder);
+            this.properties.managerMode = keepStr(info, "managerMode", this.properties.managerMode, "color");
+            this.properties.customManagedGroups = keepList(info, "customManagedGroups", this.properties.customManagedGroups);
+            this.properties.customGroupOrder = keepList(info, "customGroupOrder", this.properties.customGroupOrder);
             var self = this;
             setTimeout(function () {
                 self._agimSyncHead();
